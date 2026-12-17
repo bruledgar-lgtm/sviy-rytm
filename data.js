@@ -2,27 +2,27 @@
   'use strict';
 
   const SUBJECTS = [
-    { id: 'ukr', name: 'Українська мова', short: 'Укр. мова', color: '#4F6EF7', bg: '#EEF2FF', icon: '✍️' },
-    { id: 'math', name: 'Математика', short: 'Математика', color: '#F48C42', bg: '#FFF3E8', icon: '📐' },
-    { id: 'hist', name: 'Історія України', short: 'Історія', color: '#20A47B', bg: '#E8FAF3', icon: '🏛️' },
-    { id: 'eng', name: 'Англійська мова', short: 'English', color: '#845EF7', bg: '#F3EEFF', icon: '🌍' },
-    { id: 'phys', name: 'Фізика', short: 'Фізика', color: '#159EC9', bg: '#E7F7FC', icon: '⚡' },
-    { id: 'inf', name: 'Інформатика', short: 'ІТ / Код', color: '#EC5990', bg: '#FDEEF4', icon: '💻' },
-    { id: 'lit', name: 'Література', short: 'Література', color: '#69A825', bg: '#F1F9E8', icon: '📖' }
+    { id: 'ukr', name: 'Українська мова', short: 'Укр. мова', color: '#4F6EF7', bg: '#EEF2FF', icon: 'feather' },
+    { id: 'math', name: 'Математика', short: 'Математика', color: '#F48C42', bg: '#FFF3E8', icon: 'calculator' },
+    { id: 'hist', name: 'Історія України', short: 'Історія', color: '#20A47B', bg: '#E8FAF3', icon: 'landmark' },
+    { id: 'eng', name: 'Англійська мова', short: 'Англійська', color: '#845EF7', bg: '#F3EEFF', icon: 'globe' },
+    { id: 'phys', name: 'Фізика', short: 'Фізика', color: '#159EC9', bg: '#E7F7FC', icon: 'atom' },
+    { id: 'inf', name: 'Інформатика', short: 'ІТ / Код', color: '#EC5990', bg: '#FDEEF4', icon: 'code' },
+    { id: 'lit', name: 'Література', short: 'Література', color: '#69A825', bg: '#F1F9E8', icon: 'book' }
   ];
 
   const MOODS = [
     {
       id: 'energetic',
-      emoji: '⚡',
-      label: 'Повний заряду',
+      icon: 'bolt',
+      label: 'Повний заряд',
       tip: 'Чудовий час для найскладнішого предмета! Спробуй глибоку сесію 50 хв або закрий завдання з високим пріоритетом.',
       recommendedMins: 50,
       actionLabel: 'Фокус 50 хв'
     },
     {
       id: 'calm',
-      emoji: '🌿',
+      icon: 'leaf',
       label: 'Спокійний темп',
       tip: 'Ідеальний баланс: працюй класичними блоками по 25 хв із короткими перервами та закріпи тему картками знань.',
       recommendedMins: 25,
@@ -30,7 +30,7 @@
     },
     {
       id: 'tired',
-      emoji: '☁️',
+      icon: 'cloud',
       label: 'Трохи втомлений',
       tip: 'Почни без тиску! Увімкни легкий спринт на 15 хв під звук м’якого дощу — найважче лише почати.',
       recommendedMins: 15,
@@ -39,10 +39,10 @@
   ];
 
   const TASK_TEMPLATES = [
-    { label: '📐 Задачі з математики', title: 'Розв’язати домашні задачі за новою темою', subject: 'math', priority: 'high', pomodoros: 2 },
-    { label: '✍️ Вправа з укр. мови', title: 'Виконати письмову вправу та повторити правило', subject: 'ukr', priority: 'medium', pomodoros: 1 },
-    { label: '🌍 Слова з англійської', title: 'Вивчити 15 нових слів і скласти речення', subject: 'eng', priority: 'medium', pomodoros: 1 },
-    { label: '🏛️ Підготовка до тесту', title: 'Повторити конспект і дати перед самостійною', subject: 'hist', priority: 'high', pomodoros: 2 }
+    { label: 'Задачі з математики', title: 'Розв’язати домашні задачі за новою темою', subject: 'math', priority: 'high', pomodoros: 2 },
+    { label: 'Вправа з укр. мови', title: 'Виконати письмову вправу та повторити правило', subject: 'ukr', priority: 'medium', pomodoros: 1 },
+    { label: 'Слова з англійської', title: 'Вивчити 15 нових слів і скласти речення', subject: 'eng', priority: 'medium', pomodoros: 1 },
+    { label: 'Підготовка до тесту', title: 'Повторити конспект і дати перед самостійною', subject: 'hist', priority: 'high', pomodoros: 2 }
   ];
 
   function isoOffset(daysOffset) {

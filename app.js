@@ -291,16 +291,49 @@
     );
   }
 
+  const SVG_ICONS = {
+    feather: '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/>',
+    calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="16" y2="18"/>',
+    landmark: '<line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    atom: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/>',
+    code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+    cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+    pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    wave: '<path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>',
+    sparkles: '<path d="M12 3l1.9 4.2L18 9l-4.1 1.8L12 15l-1.9-4.2L6 9l4.1-1.8z"/>',
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'
+  };
+
+  function iconSvg(name, size = 14) {
+    const inner = SVG_ICONS[name] || SVG_ICONS.book;
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  }
+
   function showToast(message) {
     const container = document.getElementById('toast-container');
     if (!container) return;
+    while (container.children.length >= 2) {
+      container.firstElementChild.remove();
+    }
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = message;
     container.appendChild(el);
     setTimeout(() => {
       el.remove();
-    }, 2700);
+    }, 2600);
   }
 
   function formatDueDate(isoDate) {
@@ -354,12 +387,18 @@
     document.documentElement.setAttribute('data-theme', theme);
     const label = document.getElementById('theme-toggle-label');
     const badge = document.getElementById('theme-toggle-badge');
+    const themeIco = document.getElementById('theme-toggle-ico');
     const mIco = document.getElementById('mobile-theme-ico');
     const authIco = document.getElementById('auth-theme-ico');
-    if (label) label.textContent = theme === 'dark' ? '🌙 Вечірня палітра' : '☀️ Світла палітра';
-    if (badge) badge.textContent = theme === 'dark' ? 'Вечір' : 'День';
-    if (mIco) mIco.textContent = theme === 'dark' ? '🌙' : '☀️';
-    if (authIco) authIco.textContent = theme === 'dark' ? '🌙' : '☀️';
+    const authText = document.getElementById('auth-theme-text');
+    const nextSvg = theme === 'dark' ? iconSvg('sun', 16) : iconSvg('moon', 16);
+
+    if (label) label.textContent = theme === 'dark' ? 'Світла тема' : 'Темна тема';
+    if (badge) badge.textContent = theme === 'dark' ? 'День' : 'Ніч';
+    if (themeIco) themeIco.innerHTML = nextSvg;
+    if (mIco) mIco.innerHTML = nextSvg;
+    if (authIco) authIco.innerHTML = nextSvg;
+    if (authText) authText.textContent = theme === 'dark' ? 'Світла тема' : 'Темна тема';
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch (_) {}
@@ -369,7 +408,7 @@
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     applyTheme(next);
-    showToast(next === 'light' ? 'Увімкнено світлу денну палітру ☀️' : 'Увімкнено м’який вечірній режим 🌙');
+    showToast(next === 'light' ? 'Увімкнено світлу денну палітру' : 'Увімкнено м’який вечірній режим');
   }
 
   // Populate Subject Selects & Templates
@@ -378,7 +417,7 @@
     formSelects.forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.innerHTML = SUBJECTS.map((s) => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('');
+      el.innerHTML = SUBJECTS.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
     });
 
     const filterSelects = ['task-subject-filter', 'note-subject-filter'];
@@ -387,15 +426,15 @@
       if (!el) return;
       el.innerHTML =
         '<option value="all">Усі предмети</option>' +
-        SUBJECTS.map((s) => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('');
+        SUBJECTS.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
     });
 
     const tplContainer = document.getElementById('task-templates-container');
     if (tplContainer) {
-      tplContainer.innerHTML = TASK_TEMPLATES.map(
-        (tpl, idx) =>
-          `<button type="button" class="template-chip" data-tpl-idx="${idx}">${escapeHtml(tpl.label)}</button>`
-      ).join('');
+      tplContainer.innerHTML = TASK_TEMPLATES.map((tpl, idx) => {
+        const s = getSubject(tpl.subject);
+        return `<button type="button" class="template-chip" data-tpl-idx="${idx}">${iconSvg(s.icon, 14)} <span>${escapeHtml(tpl.label)}</span></button>`;
+      }).join('');
     }
   }
 
@@ -410,7 +449,7 @@
     pillsEl.innerHTML = MOODS.map(
       (m) => `
         <button type="button" class="mood-pill ${m.id === currentMood.id ? 'is-active' : ''}" data-mood-id="${m.id}">
-          <span>${m.emoji}</span>
+          ${iconSvg(m.icon, 15)}
           <span>${escapeHtml(m.label)}</span>
         </button>
       `
@@ -419,7 +458,8 @@
     recEl.innerHTML = `
       <p class="mood-tip-text">${escapeHtml(currentMood.tip)}</p>
       <button type="button" class="btn btn-primary btn-sm" data-mood-start="${currentMood.recommendedMins}">
-        ▶ ${escapeHtml(currentMood.actionLabel)}
+        ${iconSvg('play', 13)}
+        <span>${escapeHtml(currentMood.actionLabel)}</span>
       </button>
     `;
   }
@@ -440,21 +480,36 @@
     const dashTitle = document.getElementById('dash-title');
     if (dashTitle) dashTitle.textContent = greeting;
 
-    // Sidebar user profile card
+    // Sidebar + Mobile User Profile Card (never breaks on parentheses)
     const avatarEl = document.getElementById('sidebar-user-avatar');
     const userNameEl = document.getElementById('sidebar-user-name');
     const userMetaEl = document.getElementById('sidebar-user-meta');
-    if (currentSession && avatarEl && userNameEl && userMetaEl) {
-      const parts = (currentSession.name || 'Гість').trim().split(/\s+/);
+    const mAvatarEl = document.getElementById('mobile-user-avatar');
+    const mNameEl = document.getElementById('mobile-user-name');
+    const mMetaEl = document.getElementById('mobile-user-meta');
+
+    if (currentSession) {
+      const cleanWords = (currentSession.name || 'Гість')
+        .replace(/[^A-Za-zА-Яа-яІіЇїЄєҐґ\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
       const initials =
-        parts.length >= 2
-          ? (parts[0][0] + parts[1][0]).toUpperCase()
-          : (parts[0].slice(0, 2) || 'Г').toUpperCase();
-      avatarEl.textContent = initials;
-      userNameEl.textContent = currentSession.name || 'Гість';
-      userMetaEl.textContent = currentSession.isGuest
+        cleanWords.length >= 2
+          ? (cleanWords[0][0] + cleanWords[1][0]).toUpperCase()
+          : (cleanWords[0] ? cleanWords[0].slice(0, 2) : 'Г').toUpperCase();
+      const avatarHtml = currentSession.isGuest ? iconSvg('user', 16) : escapeHtml(initials);
+      const displayName = currentSession.name || 'Гість';
+      const displayMeta = currentSession.isGuest
         ? 'Демо-режим'
         : `${currentSession.grade || 'Учень'} • ${currentSession.email || ''}`;
+
+      if (avatarEl) avatarEl.innerHTML = avatarHtml;
+      if (userNameEl) userNameEl.textContent = displayName;
+      if (userMetaEl) userMetaEl.textContent = displayMeta;
+      if (mAvatarEl) mAvatarEl.innerHTML = avatarHtml;
+      if (mNameEl) mNameEl.textContent = displayName;
+      if (mMetaEl) mMetaEl.textContent = displayMeta;
     }
 
     const dateLabel = document.getElementById('dash-date-label');
@@ -490,6 +545,10 @@
 
     document.getElementById('sidebar-goal-label').textContent = `${state.todayFocusMinutes} / ${goal} хв`;
     document.getElementById('sidebar-goal-bar').style.width = `${goalPct}%`;
+    const mGoalLabel = document.getElementById('mobile-goal-label');
+    const mStreakVal = document.getElementById('mobile-streak-val');
+    if (mGoalLabel) mGoalLabel.textContent = `${state.todayFocusMinutes} / ${goal} хв`;
+    if (mStreakVal) mStreakVal.textContent = `${state.streakDays} дн.`;
 
     document.getElementById('kpi-cards-mastered').textContent = `${masteredCount}/${totalCards}`;
     document.getElementById('kpi-cards-pct').textContent = `${masteredPct}% карток засвоєно`;
@@ -515,9 +574,18 @@
       dashTasksList.innerHTML = topTasks.map((t) => renderTaskRowHtml(t, true)).join('');
     }
 
-    // Interactive 7-day SVG Bar Chart
-    const daysShort = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
-    const daysFull = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П’ятниця', 'Субота', 'Сьогодні (Неділя)'];
+    // Interactive 7-day SVG Bar Chart (rolling 7 days ending on today)
+    const weekdayShortMap = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    const weekdayFullMap = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П’ятниця', 'Субота'];
+    const todayDow = new Date().getDay();
+    const daysShort = [];
+    const daysFull = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const idxDow = (todayDow - offset + 7) % 7;
+      daysShort.push(weekdayShortMap[idxDow]);
+      daysFull.push(offset === 0 ? `Сьогодні (${weekdayFullMap[idxDow]})` : weekdayFullMap[idxDow]);
+    }
+
     const minsArr = Array.isArray(state.weekMinutes) && state.weekMinutes.length === 7
       ? state.weekMinutes
       : [30, 45, 25, 65, 50, 35, 35];
@@ -553,34 +621,38 @@
     const selMins = minsArr[selIdx];
     const detailText =
       selMins === maxDayMins && selMins > 0
-        ? `${daysFull[selIdx]}: ${selMins} хв — рекорд тижня! 🏆`
+        ? `${daysFull[selIdx]}: ${selMins} хв — рекорд тижня!`
         : `${daysFull[selIdx]}: ${selMins} хв зосередженого навчання`;
     document.getElementById('chart-day-detail').textContent = detailText;
 
-    // Clickable Subject Progress Bars
+    // Clickable Subject Progress Bars (sorted by completion % descending so done subjects are visible)
     const subContainer = document.getElementById('dash-subject-bars');
-    const activeSubjects = SUBJECTS.filter((s) => state.tasks.some((t) => t.subject === s.id));
+    const activeSubjects = SUBJECTS
+      .map((s) => {
+        const allSub = state.tasks.filter((t) => t.subject === s.id);
+        const doneSub = allSub.filter((t) => t.done).length;
+        const pct = allSub.length ? Math.round((doneSub / allSub.length) * 100) : 0;
+        return { subject: s, total: allSub.length, done: doneSub, pct };
+      })
+      .filter((item) => item.total > 0)
+      .sort((a, b) => b.pct - a.pct || b.total - a.total);
+
     if (activeSubjects.length === 0) {
       subContainer.innerHTML = '<div class="empty-state">Додай завдання, щоб бачити баланс по предметах.</div>';
     } else {
       subContainer.innerHTML = activeSubjects
-        .slice(0, 5)
-        .map((s) => {
-          const allSub = state.tasks.filter((t) => t.subject === s.id);
-          const doneSub = allSub.filter((t) => t.done).length;
-          const pct = Math.round((doneSub / allSub.length) * 100);
-          return `
+        .slice(0, 6)
+        .map(({ subject: s, total, done, pct }) => `
             <div class="sub-bar-item" data-jump-subject="${s.id}" title="Відкрити завдання з предмета ${escapeHtml(s.name)}">
               <div class="sub-bar-top">
-                <span>${s.icon} ${escapeHtml(s.name)}</span>
-                <span>${doneSub}/${allSub.length} (${pct}%)</span>
+                <span class="sub-bar-name">${iconSvg(s.icon, 14)} ${escapeHtml(s.name)}</span>
+                <span>${done}/${total} (${pct}%)</span>
               </div>
               <div class="progress-bar-track">
                 <div class="progress-bar-fill" style="width:${pct}%; background:${s.color}"></div>
               </div>
             </div>
-          `;
-        })
+          `)
         .join('');
     }
 
@@ -590,13 +662,13 @@
     if (nextCard) {
       const subj = getSubject(nextCard.subject);
       preview.innerHTML = `
-        <span class="subject-pill" style="background:${subj.bg}; color:${subj.color}">${subj.icon} ${escapeHtml(subj.name)}</span>
+        <span class="subject-pill" style="--pill-color:${subj.color}">${iconSvg(subj.icon, 13)} ${escapeHtml(subj.name)}</span>
         <div class="q-title">${escapeHtml(nextCard.front)}</div>
         ${
           dashBlitzRevealed
             ? `<div class="q-answer">✓ ${escapeHtml(nextCard.back)}</div>
                <div class="q-sub">Натисни ще раз, щоб сховати відповідь</div>`
-            : `<div class="q-sub">👆 Натисни сюди, щоб миттєво перевірити себе</div>`
+            : `<div class="q-sub">Натисни сюди, щоб миттєво перевірити себе</div>`
         }
       `;
     } else {
@@ -618,16 +690,16 @@
         <div class="task-main">
           <div class="task-title">${escapeHtml(task.title)}</div>
           <div class="task-meta">
-            <span class="subject-pill" style="background:${subj.bg}; color:${subj.color}">${subj.icon} ${escapeHtml(subj.name)}</span>
-            <span class="due-pill ${due.urgent && !task.done ? 'is-urgent' : ''}">📅 ${escapeHtml(due.text)}</span>
+            <span class="subject-pill" style="--pill-color:${subj.color}">${iconSvg(subj.icon, 13)} ${escapeHtml(subj.name)}</span>
+            <span class="due-pill ${due.urgent && !task.done ? 'is-urgent' : ''}">${iconSvg('calendar', 12)} ${escapeHtml(due.text)}</span>
             <span class="prio-badge ${prio.cls}">${prio.label}</span>
-            <span class="pomo-est-pill" title="Орієнтовна кількість фокус-сесій">${'🍅'.repeat(Math.min(3, pomos))}</span>
+            <span class="pomo-est-pill" title="Орієнтовна тривалість">${iconSvg('clock', 12)} ${pomos * 25} хв</span>
           </div>
         </div>
         <div class="task-actions">
-          ${!task.done ? '<button type="button" class="mini-btn" data-action="focus-task">▶ У фокус</button>' : ''}
-          ${!compact ? '<button type="button" class="mini-btn" data-action="edit-task" title="Редагувати">✎</button>' : ''}
-          ${!compact ? '<button type="button" class="mini-btn is-danger" data-action="delete-task" aria-label="Видалити завдання">✕</button>' : ''}
+          ${!task.done ? `<button type="button" class="mini-btn" data-action="focus-task">${iconSvg('play', 12)} <span>У фокус</span></button>` : ''}
+          ${!compact ? `<button type="button" class="mini-btn" data-action="edit-task" title="Редагувати" aria-label="Редагувати завдання">${iconSvg('pencil', 13)}</button>` : ''}
+          ${!compact ? `<button type="button" class="mini-btn is-danger" data-action="delete-task" aria-label="Видалити завдання">${iconSvg('trash', 13)}</button>` : ''}
         </div>
       </div>
     `;
@@ -687,7 +759,7 @@
       activeTasks
         .map((t) => {
           const s = getSubject(t.subject);
-          return `<option value="${escapeHtml(t.id)}">${s.icon} ${escapeHtml(t.title)}</option>`;
+          return `<option value="${escapeHtml(t.id)}">${escapeHtml(s.short)}: ${escapeHtml(t.title)}</option>`;
         })
         .join('');
 
@@ -843,7 +915,7 @@
       deckSubjects
         .map((s) => {
           const count = state.flashcards.filter((c) => c.subject === s.id).length;
-          return `<button type="button" class="deck-pill ${cardDeckSubject === s.id ? 'is-active' : ''}" data-deck="${s.id}">${s.icon} ${escapeHtml(s.short)} (${count})</button>`;
+          return `<button type="button" class="deck-pill ${cardDeckSubject === s.id ? 'is-active' : ''}" data-deck="${s.id}">${iconSvg(s.icon, 13)} <span>${escapeHtml(s.short)} (${count})</span></button>`;
         })
         .join('');
 
@@ -889,14 +961,12 @@
     const subj = getSubject(card.subject);
 
     const subjFront = document.getElementById('fc-subject-front');
-    subjFront.textContent = `${subj.icon} ${subj.name}`;
-    subjFront.style.background = subj.bg;
-    subjFront.style.color = subj.color;
+    subjFront.innerHTML = `${iconSvg(subj.icon, 13)} ${escapeHtml(subj.name)}`;
+    subjFront.style.setProperty('--pill-color', subj.color);
 
     const subjBack = document.getElementById('fc-subject-back');
-    subjBack.textContent = `${subj.icon} ${subj.name}`;
-    subjBack.style.background = subj.bg;
-    subjBack.style.color = subj.color;
+    subjBack.innerHTML = `${iconSvg(subj.icon, 13)} ${escapeHtml(subj.name)}`;
+    subjBack.style.setProperty('--pill-color', subj.color);
 
     document.getElementById('fc-counter-front').textContent = `${cardIndex + 1} / ${cards.length}`;
     document.getElementById('fc-front-text').textContent = card.front;
@@ -937,21 +1007,21 @@
     quizCurrentCard = chosen;
 
     const subj = getSubject(chosen.subject);
-    subjPill.textContent = `${subj.icon} ${subj.name}`;
-    subjPill.style.background = subj.bg;
-    subjPill.style.color = subj.color;
+    subjPill.innerHTML = `${iconSvg(subj.icon, 13)} ${escapeHtml(subj.name)}`;
+    subjPill.style.setProperty('--pill-color', subj.color);
 
     qText.textContent = chosen.front;
 
-    // Build 3 distractors (preferring same subject first, then all flashcards)
-    const sameSubjOthers = state.flashcards.filter((c) => c.id !== chosen.id && c.subject === chosen.subject);
-    const anyOthers = state.flashcards.filter((c) => c.id !== chosen.id && c.subject !== chosen.subject);
-    const distractorSource = [...sameSubjOthers, ...anyOthers];
+    // Build 3 distractors from the SAME subject first, then fallback if fewer than 3
+    const sameSubjOthers = state.flashcards
+      .filter((c) => c.id !== chosen.id && c.subject === chosen.subject)
+      .sort(() => Math.random() - 0.5);
+    const anyOthers = state.flashcards
+      .filter((c) => c.id !== chosen.id && c.subject !== chosen.subject)
+      .sort(() => Math.random() - 0.5);
+    const distractorSource = [...sameSubjOthers.slice(0, 3), ...anyOthers].slice(0, 3);
 
-    const shuffledDistractors = distractorSource
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3)
-      .map((c) => ({ text: c.back, correct: false }));
+    const shuffledDistractors = distractorSource.map((c) => ({ text: c.back, correct: false }));
 
     const options = [{ text: chosen.back, correct: true }, ...shuffledDistractors].sort(() => Math.random() - 0.5);
 
@@ -992,11 +1062,11 @@
           <article class="bento-card note-card ${n.pinned ? 'is-pinned' : ''}" data-note-id="${escapeHtml(n.id)}">
             <span class="note-stripe" style="background:${subj.color}"></span>
             <div class="note-top">
-              <span class="subject-pill" style="background:${subj.bg}; color:${subj.color}">${subj.icon} ${escapeHtml(subj.name)}</span>
+              <span class="subject-pill" style="--pill-color:${subj.color}">${iconSvg(subj.icon, 13)} ${escapeHtml(subj.name)}</span>
               <div class="task-actions">
-                <button type="button" class="mini-btn" data-action="pin-note" title="Закріпити нагорі">${n.pinned ? '📌 Закріплено' : 'Закріпити'}</button>
-                <button type="button" class="mini-btn" data-action="edit-note" title="Редагувати нотатку">✎</button>
-                <button type="button" class="mini-btn is-danger" data-action="delete-note" aria-label="Видалити нотатку">✕</button>
+                <button type="button" class="mini-btn" data-action="pin-note" title="Закріпити нагорі">${iconSvg('pin', 12)} <span>${n.pinned ? 'Закріплено' : 'Закріпити'}</span></button>
+                <button type="button" class="mini-btn" data-action="edit-note" title="Редагувати нотатку" aria-label="Редагувати нотатку">${iconSvg('pencil', 13)}</button>
+                <button type="button" class="mini-btn is-danger" data-action="delete-note" aria-label="Видалити нотатку">${iconSvg('trash', 13)}</button>
               </div>
             </div>
             <h3 class="note-title">${escapeHtml(n.title)}</h3>
@@ -1004,7 +1074,7 @@
             <div class="note-footer">
               <span>Оновлено: ${escapeHtml(n.updatedAt || 'сьогодні')}</span>
               <div class="task-actions">
-                <button type="button" class="mini-btn" data-action="copy-note" title="Скопіювати текст">📋</button>
+                <button type="button" class="mini-btn" data-action="copy-note" title="Скопіювати текст" aria-label="Скопіювати текст">${iconSvg('copy', 13)}</button>
                 <button type="button" class="mini-btn" data-action="note-to-card" title="Створити флеш-картку з цієї нотатки">+ У картку</button>
               </div>
             </div>
@@ -1066,9 +1136,9 @@
           <h2>Знак «Книга-Хвиля» — ${escapeHtml(MVP_SPEC.name)}</h2>
           <p>${escapeHtml(MVP_SPEC.logoStory)}</p>
           <div class="logo-anatomy-pills">
-            <span class="anatomy-pill">📖 Крила розгорнутого зошита</span>
-            <span class="anatomy-pill">〰️ Хвиля власного ритму</span>
-            <span class="anatomy-pill">✨ Іскра фокусу й відкриття</span>
+            <span class="anatomy-pill">${iconSvg('book', 13)} Крила зошита</span>
+            <span class="anatomy-pill">${iconSvg('wave', 13)} Хвиля ритму</span>
+            <span class="anatomy-pill">${iconSvg('sparkles', 13)} Іскра фокусу</span>
           </div>
         </div>
       </article>
@@ -1499,8 +1569,24 @@
       quizCurrentCard = null;
       resetTimer();
       renderAll();
-      showToast('Стартові демо-дані оновлено ✨');
+      showToast('Стартові демо-дані оновлено');
     });
+
+    const mobileResetBtn = document.getElementById('mobile-reset-btn');
+    if (mobileResetBtn) {
+      mobileResetBtn.addEventListener('click', () => {
+        state = createInitialState();
+        saveState();
+        cardIndex = 0;
+        cardFlipped = false;
+        quizScore = 0;
+        quizTotal = 0;
+        quizCurrentCard = null;
+        resetTimer();
+        renderAll();
+        showToast('Стартові демо-дані оновлено');
+      });
+    }
 
     // Task Form (Create + Edit)
     const taskForm = document.getElementById('task-form');

@@ -22,8 +22,11 @@
   <!-- Entry / Welcome & Email Auth Screen -->
   <section class="auth-screen" id="auth-screen" aria-label="Вхід та реєстрація">
     <div class="auth-topbar">
-      <button type="button" class="icon-btn" id="auth-theme-btn" aria-label="Перемкнути тему" title="Змінити тему">
-        <span id="auth-theme-ico" aria-hidden="true">☀️</span>
+      <button type="button" class="auth-theme-pill" id="auth-theme-btn" aria-label="Перемкнути тему">
+        <span class="theme-svg-slot" id="auth-theme-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+        <span id="auth-theme-text">Темна тема</span>
       </button>
     </div>
 
@@ -67,21 +70,27 @@
 
         <div class="auth-features">
           <div class="auth-feat-item">
-            <span class="auth-feat-ico">📋</span>
+            <span class="auth-feat-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
             <div>
               <strong>Завдання зі швидкими шаблонами</strong>
               <span>Усе розкладено по предметах і дедлайнах.</span>
             </div>
           </div>
           <div class="auth-feat-item">
-            <span class="auth-feat-ico">⏱️</span>
+            <span class="auth-feat-ico is-mint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
             <div>
               <strong>Фокус-студія Помодоро</strong>
               <span>Таймер 25/50/15 хв із живим фоновим звуком.</span>
             </div>
           </div>
           <div class="auth-feat-item">
-            <span class="auth-feat-ico">🎯</span>
+            <span class="auth-feat-ico is-peach" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>
+            </span>
             <div>
               <strong>Картки знань і Міні-тест</strong>
               <span>Повторення правил і формул перед контрольною.</span>
@@ -127,7 +136,9 @@
             <label for="reg-password">Пароль (мінімум 6 символів)</label>
             <div class="password-wrap">
               <input type="password" id="reg-password" placeholder="Придумай надійний пароль" required minlength="6" autocomplete="new-password" />
-              <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-password" aria-label="Показати пароль">👁️</button>
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-password" aria-label="Показати пароль">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
             </div>
             <div class="pw-strength-wrap">
               <div class="pw-strength-bars" id="pw-strength-meter">
@@ -151,7 +162,9 @@
             <label for="login-password">Пароль</label>
             <div class="password-wrap">
               <input type="password" id="login-password" placeholder="Твій пароль" required autocomplete="current-password" />
-              <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password" aria-label="Показати пароль">👁️</button>
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password" aria-label="Показати пароль">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
             </div>
           </div>
 
@@ -161,7 +174,8 @@
         <div class="auth-divider"><span>або</span></div>
 
         <button type="button" class="btn btn-secondary auth-guest-btn" id="guest-demo-btn">
-          👀 Увійти в демо-режим без реєстрації
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Увійти в демо-режим без реєстрації</span>
         </button>
       </div>
     </div>
@@ -202,10 +216,13 @@
       </div>
       <div class="mobile-header-actions">
         <button type="button" class="icon-btn" id="mobile-theme-btn" aria-label="Перемкнути тему" title="Змінити тему">
-          <span id="mobile-theme-ico" aria-hidden="true">☀️</span>
+          <span id="mobile-theme-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
         </button>
-        <button type="button" class="icon-btn" id="mobile-logout-btn" aria-label="Вийти з акаунта" title="Вийти">
-          <span aria-hidden="true">🚪</span>
+        <button type="button" class="mobile-logout-pill" id="mobile-logout-btn" aria-label="Вийти з акаунта" title="Вийти">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Вийти</span>
         </button>
       </div>
     </header>
@@ -316,7 +333,9 @@
         </div>
 
         <div class="streak-mini" id="sidebar-streak">
-          <span class="streak-flame" aria-hidden="true">✨</span>
+          <span class="streak-flame" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+          </span>
           <div>
             <div class="streak-val"><span id="sidebar-streak-days">6</span> днів у ритмі</div>
             <div class="streak-sub">Чудова стабільність!</div>
@@ -324,8 +343,13 @@
         </div>
 
         <button type="button" class="sidebar-action-btn" id="theme-toggle-btn">
-          <span id="theme-toggle-label">☀️ Світла палітра</span>
-          <span class="mono-pill" id="theme-toggle-badge">День</span>
+          <span class="theme-btn-left">
+            <span id="theme-toggle-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+            <span id="theme-toggle-label">Темна тема</span>
+          </span>
+          <span class="mono-pill" id="theme-toggle-badge">Увімкнути</span>
         </button>
 
         <button type="button" class="sidebar-action-btn is-subtle" id="reset-demo-btn">
@@ -350,6 +374,24 @@
           </div>
         </div>
 
+        <!-- Mobile-only quick status strip -->
+        <div class="bento-card mobile-status-strip" id="mobile-status-strip">
+          <div class="mss-top">
+            <div class="mss-user">
+              <span class="user-avatar is-sm" id="mobile-user-avatar">ГД</span>
+              <div>
+                <strong id="mobile-user-name">Гість</strong>
+                <span id="mobile-user-meta">Демо-режим</span>
+              </div>
+            </div>
+            <button type="button" class="mini-btn" id="mobile-reset-btn">Оновити демо</button>
+          </div>
+          <div class="mss-goal">
+            <span>Фокус сьогодні: <strong id="mobile-goal-label">35 / 60 хв</strong></span>
+            <span>Серія: <strong id="mobile-streak-val">6 дн.</strong></span>
+          </div>
+        </div>
+
         <!-- Interactive Mood & Energy Check-in Banner -->
         <article class="bento-card mood-banner">
           <div class="mood-left">
@@ -365,7 +407,9 @@
           <article class="bento-card kpi-card is-interactive" data-goto="tasks" title="Перейти до списку завдань">
             <div class="kpi-top">
               <span class="kpi-label">Активні завдання</span>
-              <span class="kpi-icon kpi-blue">📋</span>
+              <span class="kpi-icon kpi-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
             </div>
             <strong class="kpi-value" id="kpi-pending">0</strong>
             <span class="kpi-hint" id="kpi-done-sub">0 виконано сьогодні</span>
@@ -374,20 +418,27 @@
           <article class="bento-card kpi-card">
             <div class="kpi-top">
               <span class="kpi-label">Фокус сьогодні</span>
+              <span class="kpi-icon kpi-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </span>
+            </div>
+            <div class="kpi-val-row">
+              <strong class="kpi-value"><span id="kpi-focus-mins">0</span> <small>хв</small></strong>
               <div class="goal-chips" role="group" aria-label="Денна ціль хвилин">
                 <button type="button" class="goal-chip" data-goal="30">30хв</button>
                 <button type="button" class="goal-chip is-active" data-goal="60">60хв</button>
                 <button type="button" class="goal-chip" data-goal="90">90хв</button>
               </div>
             </div>
-            <strong class="kpi-value"><span id="kpi-focus-mins">0</span> <small>хв</small></strong>
             <span class="kpi-hint" id="kpi-goal-hint">Ціль: 60 хв на день</span>
           </article>
 
           <article class="bento-card kpi-card is-interactive" data-goto="cards" title="Перейти до карток і міні-тесту">
             <div class="kpi-top">
               <span class="kpi-label">База знань</span>
-              <span class="kpi-icon kpi-mint">🧠</span>
+              <span class="kpi-icon kpi-mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </span>
             </div>
             <strong class="kpi-value" id="kpi-cards-mastered">0/0</strong>
             <span class="kpi-hint" id="kpi-cards-pct">0% карток засвоєно</span>
@@ -396,7 +447,9 @@
           <article class="bento-card kpi-card kpi-accent">
             <div class="kpi-top">
               <span class="kpi-label">Серія стабільності</span>
-              <span class="kpi-icon kpi-peach">🔥</span>
+              <span class="kpi-icon kpi-peach" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              </span>
             </div>
             <strong class="kpi-value"><span id="kpi-streak">6</span> <small>дн.</small></strong>
             <span class="kpi-hint">Навчання без пропусків</span>
@@ -562,8 +615,8 @@
             <div class="preset-row" role="group" aria-label="Режими таймера">
               <button type="button" class="preset-btn is-active" data-mins="25" data-mode="focus">25 хв • Класика</button>
               <button type="button" class="preset-btn" data-mins="50" data-mode="focus">50 хв • Глибокий</button>
-              <button type="button" class="preset-btn" data-mins="15" data-mode="focus">15 хв • Легкий старт</button>
-              <button type="button" class="preset-btn is-break" data-mins="5" data-mode="break">☕ 5 хв • Перерва</button>
+              <button type="button" class="preset-btn" data-mins="15" data-mode="focus">15 хв • Спринт</button>
+              <button type="button" class="preset-btn is-break" data-mins="5" data-mode="break">5 хв • Перерва</button>
             </div>
 
             <div class="timer-ring-wrap" id="timer-ring-container">
@@ -616,10 +669,22 @@
                 </div>
               </div>
               <div class="sound-options" role="group" aria-label="Вибір фонового звуку">
-                <button type="button" class="sound-btn is-active" data-sound="off">🔇 Тиша</button>
-                <button type="button" class="sound-btn" data-sound="rain">🌧️ М’який дощ</button>
-                <button type="button" class="sound-btn" data-sound="wind">🍃 Лісовий вітер</button>
-                <button type="button" class="sound-btn" data-sound="brown">🌊 Теплий шум</button>
+                <button type="button" class="sound-btn is-active" data-sound="off">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                  <span>Тиша</span>
+                </button>
+                <button type="button" class="sound-btn" data-sound="rain">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="16" y1="19" x2="16" y2="21"/></svg>
+                  <span>М’який дощ</span>
+                </button>
+                <button type="button" class="sound-btn" data-sound="wind">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                  <span>Лісовий вітер</span>
+                </button>
+                <button type="button" class="sound-btn" data-sound="brown">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0 2 1 2 0"/><path d="M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0 2 1 2 0"/></svg>
+                  <span>Теплий шум</span>
+                </button>
               </div>
               <div class="volume-row">
                 <label for="sound-volume-slider">Гучність фону</label>
@@ -648,12 +713,15 @@
             <h1 class="view-title" id="cards-title">Картки знань та Міні-тест</h1>
             <p class="view-subtitle">Повторюй правила й формули за допомогою 3D-карток або перевір себе у вікторині.</p>
           </div>
-          <div class="header-actions">
+          <div class="header-actions cards-header-actions">
             <div class="segmented" role="group" aria-label="Режим навчання">
-              <button type="button" class="seg-btn is-active" data-study-mode="flip">🗂️ 3D-Картки</button>
-              <button type="button" class="seg-btn" data-study-mode="quiz">🎯 Міні-тест</button>
+              <button type="button" class="seg-btn is-active" data-study-mode="flip">3D-Картки</button>
+              <button type="button" class="seg-btn" data-study-mode="quiz">Міні-тест</button>
             </div>
-            <button type="button" class="btn btn-secondary" id="cards-shuffle-btn">🔀 Перемішати</button>
+            <button type="button" class="btn btn-secondary" id="cards-shuffle-btn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span>Перемішати</span>
+            </button>
             <button type="button" class="btn btn-primary" id="toggle-card-form-btn">+ Своя картка</button>
           </div>
         </div>
@@ -784,7 +852,7 @@
         <div class="bento-card toolbar-card">
           <div class="toolbar-row is-two-col">
             <div class="search-wrap">
-              <input type="search" id="note-search-input" placeholder="Швидкий пошук за заголовком або текстом..." aria-label="Пошук у нотатках" />
+              <input type="search" id="note-search-input" placeholder="Пошук у нотатках..." aria-label="Пошук у нотатках" />
             </div>
             <select id="note-subject-filter" aria-label="Фільтр нотаток за предметом"></select>
           </div>

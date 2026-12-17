@@ -1208,6 +1208,11 @@ kbd {
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select {
+  height: 44px;
+}
+
 .field input:focus,
 .field select:focus,
 .field textarea:focus,
@@ -1812,7 +1817,7 @@ kbd {
 /* Notes Grid */
 .notes-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -2491,5 +2496,305 @@ kbd {
   }
   .auth-card {
     padding: 20px 18px;
+  }
+}
+
+
+/* === UI/UX Polish: Crisp SVGs, Dark Mode Pills, Layout Alignment === */
+.auth-theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.auth-theme-pill:hover {
+  border-color: var(--accent);
+  background: var(--surface-alt);
+}
+
+.theme-svg-slot,
+.theme-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-feat-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-feat-ico.is-mint {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.auth-feat-ico.is-peach {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.pw-toggle-btn {
+  display: grid;
+  place-items: center;
+  color: var(--ink-muted);
+}
+
+.pw-toggle-btn:hover {
+  color: var(--ink);
+}
+
+.mobile-logout-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.mobile-logout-pill:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Mobile Dashboard Status Strip */
+.mobile-status-strip {
+  display: none;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+}
+
+.mss-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mss-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mss-user strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.mss-user span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.user-avatar.is-sm {
+  width: 30px;
+  height: 30px;
+  font-size: 0.76rem;
+}
+
+.mss-goal {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.mss-goal strong {
+  color: var(--ink);
+}
+
+/* Mood Banner single-row on desktop */
+.mood-banner {
+  grid-template-columns: 1.32fr 1fr;
+}
+
+.mood-pill {
+  padding: 8px 12px;
+  font-size: 0.83rem;
+}
+
+/* KPI single-line labels & Focus Goal row */
+.kpi-label {
+  white-space: nowrap;
+}
+
+.kpi-icon {
+  color: var(--accent);
+}
+
+.kpi-icon.kpi-mint {
+  color: var(--success);
+}
+
+.kpi-icon.kpi-peach {
+  color: var(--amber);
+}
+
+.kpi-val-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Subject Pills: dynamic light & dark contrast via --pill-color */
+.subject-pill {
+  background: color-mix(in srgb, var(--pill-color, #4F6EF7) 13%, transparent);
+  color: var(--pill-color, #4F6EF7);
+}
+
+[data-theme="dark"] .subject-pill {
+  background: color-mix(in srgb, var(--pill-color, #6E8BFF) 22%, transparent);
+  color: color-mix(in srgb, var(--pill-color, #6E8BFF) 74%, #FFFFFF);
+}
+
+/* Task meta & inline SVG buttons */
+.pomo-est-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+}
+
+/* Focus Presets: 4 in 1 row on desktop, 2x2 on mobile */
+.preset-row {
+  flex-wrap: nowrap;
+}
+
+.preset-btn {
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+
+.sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eq-bars {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.eq-bars.is-playing {
+  opacity: 1;
+}
+
+/* Flashcards: prevent 3D flip clipping & keep header actions inline */
+.cards-header-actions {
+  flex-wrap: nowrap;
+}
+
+.flashcard-stage {
+  gap: 22px;
+  margin-top: 14px;
+}
+
+.flashcard {
+  perspective: 1600px;
+  min-height: 295px;
+  margin: 4px 0;
+}
+
+.flashcard-inner {
+  min-height: 295px;
+}
+
+/* MVP 5th feature card spans cleanly */
+.mvp-feature-item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.swatch-chip {
+  border: 1.5px solid var(--border-strong);
+}
+
+/* Dark Mode Toast Contrast */
+[data-theme="dark"] .toast {
+  background: #2B354F;
+  color: #F3F6FC;
+  border: 1px solid #414F73;
+}
+
+@media (max-width: 1080px) {
+  .cards-header-actions {
+    flex-wrap: wrap;
+  }
+  .preset-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 860px) {
+  .mobile-status-strip {
+    display: block;
+  }
+  .toast-container {
+    top: 66px;
+    bottom: auto;
+    right: 16px;
+    left: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .templates-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .template-chip {
+    text-align: center;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .logo-anatomy-pills {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .anatomy-pill {
+    font-size: 0.74rem;
+    padding: 4px 9px;
   }
 }
