@@ -1,0 +1,23 @@
+{
+  "name": "sviy-rytm-bot",
+  "main": "bot-worker.js",
+  "compatibility_date": "2025-05-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "WEBAPP_URL": "https://sviy-rytm.pages.dev/"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BOT_KV",
+      "id": "c7f37de4ec864ea997e48bf96fc23ed7"
+    }
+  ]
+}
