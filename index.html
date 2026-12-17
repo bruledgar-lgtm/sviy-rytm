@@ -19,7 +19,155 @@
     <span class="ambient-orb orb-3"></span>
   </div>
 
-  <div class="app-shell">
+  <!-- Entry / Welcome & Email Auth Screen -->
+  <section class="auth-screen" id="auth-screen" aria-label="Вхід та реєстрація">
+    <div class="auth-topbar">
+      <button type="button" class="icon-btn" id="auth-theme-btn" aria-label="Перемкнути тему" title="Змінити тему">
+        <span id="auth-theme-ico" aria-hidden="true">☀️</span>
+      </button>
+    </div>
+
+    <div class="auth-container">
+      <div class="auth-hero">
+        <div class="auth-brand-row">
+          <div class="custom-logo is-pulsing" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="60" height="60" fill="none">
+              <rect x="2" y="2" width="60" height="60" rx="19" fill="url(#aLogoBg)" stroke="url(#aLogoStroke)" stroke-width="1.6"/>
+              <path d="M13 22C20 19 26.5 21 32 25.5V47.5C26.5 43 20 41 13 44V22Z" fill="#4F6EF7" fill-opacity="0.18"/>
+              <path d="M51 22C44 19 37.5 21 32 25.5V47.5C37.5 43 44 41 51 44V22Z" fill="#20A47B" fill-opacity="0.22"/>
+              <path d="M32 25.5V47.5" stroke="#4F6EF7" stroke-opacity="0.35" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M11 38.5C16.5 38.5 19.5 23.5 25 23.5C30 23.5 32.5 41.5 37.5 41.5C42.5 41.5 45.5 22 52.5 22" stroke="url(#aWaveGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="logo-spark-path" d="M48.5 9.5L50.3 13.7L54.5 15.5L50.3 17.3L48.5 21.5L46.7 17.3L42.5 15.5L46.7 13.7L48.5 9.5Z" fill="#F48C42"/>
+              <defs>
+                <linearGradient id="aLogoBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FFFFFF"/>
+                  <stop offset="1" stop-color="#EEF4FF"/>
+                </linearGradient>
+                <linearGradient id="aLogoStroke" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#D6E2FF"/>
+                  <stop offset="1" stop-color="#C5EFE1"/>
+                </linearGradient>
+                <linearGradient id="aWaveGrad" x1="11" y1="32" x2="53" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#4F6EF7"/>
+                  <stop offset="1" stop-color="#20A47B"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div>
+            <span class="step-tag">Шкільний проєкт • 7–11 класи</span>
+            <div class="auth-brand-title">Свій<span class="brand-accent">Ритм</span></div>
+          </div>
+        </div>
+
+        <h1 class="auth-headline">Навчайся у своєму ритмі — легко й без стресу</h1>
+        <p class="auth-lead">
+          Єдиний світлий простір для домашніх завдань, фокусу Помодоро, флеш-карток із міні-тестами та конспектів.
+        </p>
+
+        <div class="auth-features">
+          <div class="auth-feat-item">
+            <span class="auth-feat-ico">📋</span>
+            <div>
+              <strong>Завдання зі швидкими шаблонами</strong>
+              <span>Усе розкладено по предметах і дедлайнах.</span>
+            </div>
+          </div>
+          <div class="auth-feat-item">
+            <span class="auth-feat-ico">⏱️</span>
+            <div>
+              <strong>Фокус-студія Помодоро</strong>
+              <span>Таймер 25/50/15 хв із живим фоновим звуком.</span>
+            </div>
+          </div>
+          <div class="auth-feat-item">
+            <span class="auth-feat-ico">🎯</span>
+            <div>
+              <strong>Картки знань і Міні-тест</strong>
+              <span>Повторення правил і формул перед контрольною.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-card auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Вибір дії">
+          <button type="button" class="auth-tab-btn is-active" data-auth-tab="register" role="tab" aria-selected="true">Реєстрація</button>
+          <button type="button" class="auth-tab-btn" data-auth-tab="login" role="tab" aria-selected="false">Вхід</button>
+        </div>
+
+        <div class="auth-msg" id="auth-message" hidden role="alert"></div>
+
+        <!-- Registration Form -->
+        <form id="register-form" class="auth-form" novalidate>
+          <div class="field">
+            <label for="reg-name">Твоє ім’я</label>
+            <input type="text" id="reg-name" placeholder="Наприклад: Олена Шевченко" required maxlength="60" autocomplete="name" />
+          </div>
+
+          <div class="auth-two-col">
+            <div class="field">
+              <label for="reg-grade">Клас / статус</label>
+              <select id="reg-grade">
+                <option value="7 клас">7 клас</option>
+                <option value="8 клас">8 клас</option>
+                <option value="9 клас">9 клас</option>
+                <option value="10 клас" selected>10 клас</option>
+                <option value="11 клас">11 клас</option>
+                <option value="Студент">Студент</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-email">Email</label>
+              <input type="email" id="reg-email" placeholder="name@school.ua" required autocomplete="email" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reg-password">Пароль (мінімум 6 символів)</label>
+            <div class="password-wrap">
+              <input type="password" id="reg-password" placeholder="Придумай надійний пароль" required minlength="6" autocomplete="new-password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-password" aria-label="Показати пароль">👁️</button>
+            </div>
+            <div class="pw-strength-wrap">
+              <div class="pw-strength-bars" id="pw-strength-meter">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="pw-strength-label" id="pw-strength-label">Введи пароль</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg auth-submit-btn">Створити акаунт →</button>
+        </form>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form" hidden novalidate>
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" placeholder="name@school.ua" required autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <label for="login-password">Пароль</label>
+            <div class="password-wrap">
+              <input type="password" id="login-password" placeholder="Твій пароль" required autocomplete="current-password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password" aria-label="Показати пароль">👁️</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg auth-submit-btn">Увійти в простір →</button>
+        </form>
+
+        <div class="auth-divider"><span>або</span></div>
+
+        <button type="button" class="btn btn-secondary auth-guest-btn" id="guest-demo-btn">
+          👀 Увійти в демо-режим без реєстрації
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
     <!-- Mobile Top Header -->
     <header class="mobile-header" aria-label="Мобільна шапка">
       <div class="brand-lockup">
@@ -55,6 +203,9 @@
       <div class="mobile-header-actions">
         <button type="button" class="icon-btn" id="mobile-theme-btn" aria-label="Перемкнути тему" title="Змінити тему">
           <span id="mobile-theme-ico" aria-hidden="true">☀️</span>
+        </button>
+        <button type="button" class="icon-btn" id="mobile-logout-btn" aria-label="Вийти з акаунта" title="Вийти">
+          <span aria-hidden="true">🚪</span>
         </button>
       </div>
     </header>
@@ -145,6 +296,15 @@
       </div>
 
       <div class="sidebar-bottom">
+        <div class="user-profile-mini" id="sidebar-user-card">
+          <div class="user-avatar" id="sidebar-user-avatar">ОШ</div>
+          <div class="user-meta-col">
+            <div class="user-name" id="sidebar-user-name">Гість</div>
+            <div class="user-sub" id="sidebar-user-meta">Демо-режим</div>
+          </div>
+          <button type="button" class="mini-btn" id="logout-btn" title="Вийти з профілю">Вийти</button>
+        </div>
+
         <div class="daily-goal-mini">
           <div class="dgm-head">
             <span>Денна ціль фокусу</span>

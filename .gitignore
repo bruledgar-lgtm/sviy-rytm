@@ -2,3 +2,5 @@
 bot/bot-data.json
 bot/bot-data.json.tmp
 node_modules/
+dist/
+.wrangler/

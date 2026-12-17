@@ -5,6 +5,8 @@
   "main": "bot/server.js",
   "scripts": {
     "start": "node bot/server.js",
+    "build:web": "node scripts/build-web.js",
+    "deploy:cf": "node scripts/build-web.js && npx wrangler pages deploy dist --project-name=sviy-rytm",
     "test:bot": "node bot/test-bot.js"
   },
   "engines": {

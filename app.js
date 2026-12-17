@@ -2,10 +2,13 @@
   'use strict';
 
   const STORAGE_KEY = 'sviy_rytm_state_v2';
+  const ACCOUNTS_KEY = 'sviy_rytm_accounts_v1';
+  const SESSION_KEY = 'sviy_rytm_session_v1';
   const THEME_KEY = 'sviy_rytm_theme_v2';
   const { SUBJECTS, MOODS, TASK_TEMPLATES, MVP_SPEC, createInitialState } = window.SVIY_RYTM_DATA;
 
-  let state = loadState();
+  let currentSession = loadSession();
+  let state = createInitialState();
   let activeView = 'dashboard';
   let dashBlitzRevealed = false;
 
@@ -173,10 +176,83 @@
     }
   };
 
+  function getStateStorageKey() {
+    if (currentSession && currentSession.userId) {
+      return `${STORAGE_KEY}_${currentSession.userId}`;
+    }
+    return STORAGE_KEY;
+  }
+
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.userId) return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function saveSession(session) {
+    currentSession = session;
+    try {
+      if (session) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function loadAccounts() {
+    try {
+      const raw = localStorage.getItem(ACCOUNTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveAccounts(accounts) {
+    try {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+    } catch (_) {}
+  }
+
+  async function hashPassword(password, salt) {
+    const input = `${salt}:${password}`;
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const encoded = new TextEncoder().encode(input);
+      const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    // Fallback for restricted file:// origins
+    let hash = 2166136261;
+    for (let i = 0; i < input.length; i++) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16);
+  }
+
+  function generateSalt() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint8Array(8);
+      window.crypto.getRandomValues(arr);
+      return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return String(Date.now());
+  }
+
   function loadState() {
     const defaults = createInitialState();
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(getStateStorageKey());
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.flashcards) && Array.isArray(parsed.notes)) {
@@ -189,7 +265,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(getStateStorageKey(), JSON.stringify(state));
     } catch (_) {}
   }
 
@@ -279,9 +355,11 @@
     const label = document.getElementById('theme-toggle-label');
     const badge = document.getElementById('theme-toggle-badge');
     const mIco = document.getElementById('mobile-theme-ico');
+    const authIco = document.getElementById('auth-theme-ico');
     if (label) label.textContent = theme === 'dark' ? '🌙 Вечірня палітра' : '☀️ Світла палітра';
     if (badge) badge.textContent = theme === 'dark' ? 'Вечір' : 'День';
     if (mIco) mIco.textContent = theme === 'dark' ? '🌙' : '☀️';
+    if (authIco) authIco.textContent = theme === 'dark' ? '🌙' : '☀️';
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch (_) {}
@@ -348,10 +426,36 @@
 
   function renderDashboard() {
     const hour = new Date().getHours();
+    const firstName =
+      currentSession && currentSession.name && !currentSession.isGuest
+        ? currentSession.name.trim().split(/\s+/)[0]
+        : '';
+    const nameSuffix = firstName ? `, ${firstName}` : '';
     const greeting =
-      hour < 12 ? 'Доброго ранку! Спіймай свій ритм' : hour < 18 ? 'Продуктивного дня!' : 'Спокійного навчального вечора!';
+      hour < 12
+        ? `Доброго ранку${nameSuffix}!`
+        : hour < 18
+          ? `Продуктивного дня${nameSuffix}!`
+          : `Спокійного вечора${nameSuffix}!`;
     const dashTitle = document.getElementById('dash-title');
     if (dashTitle) dashTitle.textContent = greeting;
+
+    // Sidebar user profile card
+    const avatarEl = document.getElementById('sidebar-user-avatar');
+    const userNameEl = document.getElementById('sidebar-user-name');
+    const userMetaEl = document.getElementById('sidebar-user-meta');
+    if (currentSession && avatarEl && userNameEl && userMetaEl) {
+      const parts = (currentSession.name || 'Гість').trim().split(/\s+/);
+      const initials =
+        parts.length >= 2
+          ? (parts[0][0] + parts[1][0]).toUpperCase()
+          : (parts[0].slice(0, 2) || 'Г').toUpperCase();
+      avatarEl.textContent = initials;
+      userNameEl.textContent = currentSession.name || 'Гість';
+      userMetaEl.textContent = currentSession.isGuest
+        ? 'Демо-режим'
+        : `${currentSession.grade || 'Учень'} • ${currentSession.email || ''}`;
+    }
 
     const dateLabel = document.getElementById('dash-date-label');
     if (dateLabel) {
@@ -1167,6 +1271,209 @@
     // Theme toggles
     document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
     document.getElementById('mobile-theme-btn').addEventListener('click', toggleTheme);
+    const authThemeBtn = document.getElementById('auth-theme-btn');
+    if (authThemeBtn) authThemeBtn.addEventListener('click', toggleTheme);
+
+    // Auth UI & Handlers
+    const authScreen = document.getElementById('auth-screen');
+    const appShell = document.getElementById('app-shell');
+    const authMsg = document.getElementById('auth-message');
+    const regForm = document.getElementById('register-form');
+    const loginForm = document.getElementById('login-form');
+
+    function showAuthMessage(text, type) {
+      if (!authMsg) return;
+      authMsg.textContent = text;
+      authMsg.className = `auth-msg ${type === 'success' ? 'is-success' : 'is-error'}`;
+      authMsg.hidden = false;
+    }
+
+    function clearAuthMessage() {
+      if (authMsg) authMsg.hidden = true;
+    }
+
+    function switchAuthTab(tab) {
+      clearAuthMessage();
+      document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+        const active = btn.getAttribute('data-auth-tab') === tab;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (regForm) regForm.hidden = tab !== 'register';
+      if (loginForm) loginForm.hidden = tab !== 'login';
+    }
+
+    function enterApp() {
+      state = loadState();
+      if (authScreen) authScreen.hidden = true;
+      if (appShell) appShell.hidden = false;
+      activeView = 'dashboard';
+      switchView('dashboard');
+      updateTimerUI();
+    }
+
+    function logoutUser() {
+      if (timerRunning) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+        timerRunning = false;
+      }
+      AmbientAudio.setMode('off');
+      document.querySelectorAll('.sound-btn').forEach((b) => {
+        b.classList.toggle('is-active', b.getAttribute('data-sound') === 'off');
+      });
+      saveSession(null);
+      if (regForm) regForm.reset();
+      if (loginForm) loginForm.reset();
+      updatePasswordStrength('');
+      clearAuthMessage();
+      if (appShell) appShell.hidden = true;
+      if (authScreen) authScreen.hidden = false;
+      switchAuthTab('login');
+      showToast('Ти вийшов із профілю');
+    }
+
+    function updatePasswordStrength(pw) {
+      const meter = document.getElementById('pw-strength-meter');
+      const label = document.getElementById('pw-strength-label');
+      if (!meter || !label) return;
+      meter.className = 'pw-strength-bars';
+      if (!pw) {
+        label.textContent = 'Введи пароль';
+        return;
+      }
+      let score = 0;
+      if (pw.length >= 6) score += 1;
+      if (pw.length >= 8 && /[0-9]/.test(pw)) score += 1;
+      if (/[A-ZА-ЯІЇЄҐ]/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 1;
+
+      if (score <= 1) {
+        meter.classList.add('is-weak');
+        label.textContent = 'Слабкий';
+      } else if (score === 2) {
+        meter.classList.add('is-medium');
+        label.textContent = 'Середній';
+      } else {
+        meter.classList.add('is-strong');
+        label.textContent = 'Надійний';
+      }
+    }
+
+    document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchAuthTab(btn.getAttribute('data-auth-tab'));
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.getAttribute('data-toggle-pw'));
+        if (!target) return;
+        target.type = target.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    const regPwInput = document.getElementById('reg-password');
+    if (regPwInput) {
+      regPwInput.addEventListener('input', (e) => updatePasswordStrength(e.target.value));
+    }
+
+    if (regForm) {
+      regForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAuthMessage();
+        const name = document.getElementById('reg-name').value.trim();
+        const grade = document.getElementById('reg-grade').value;
+        const email = document.getElementById('reg-email').value.trim().toLowerCase();
+        const password = document.getElementById('reg-password').value;
+
+        if (name.length < 2) {
+          showAuthMessage('Вкажи своє ім’я (мінімум 2 символи).', 'error');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showAuthMessage('Введи коректний email (наприклад, olena@school.ua).', 'error');
+          return;
+        }
+        if (password.length < 6) {
+          showAuthMessage('Пароль має містити щонайменше 6 символів.', 'error');
+          return;
+        }
+
+        const accounts = loadAccounts();
+        if (accounts.some((acc) => acc.email === email)) {
+          showAuthMessage('Цей email уже зареєстровано. Спробуй увійти!', 'error');
+          return;
+        }
+
+        const salt = generateSalt();
+        const hash = await hashPassword(password, salt);
+        const userId = 'u_' + Date.now();
+        accounts.push({ userId, name, grade, email, salt, hash, createdAt: new Date().toISOString() });
+        saveAccounts(accounts);
+
+        saveSession({ userId, name, grade, email, isGuest: false });
+        enterApp();
+        showToast(`Вітаємо, ${name.split(/\s+/)[0]}! Акаунт створено ✨`);
+      });
+    }
+
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAuthMessage();
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        const password = document.getElementById('login-password').value;
+
+        if (!email || !password) {
+          showAuthMessage('Введи email та пароль.', 'error');
+          return;
+        }
+
+        const accounts = loadAccounts();
+        const account = accounts.find((acc) => acc.email === email);
+        if (!account) {
+          showAuthMessage('Невірний email або пароль.', 'error');
+          return;
+        }
+
+        const candidateHash = await hashPassword(password, account.salt);
+        if (candidateHash !== account.hash) {
+          showAuthMessage('Невірний email або пароль.', 'error');
+          return;
+        }
+
+        saveSession({
+          userId: account.userId,
+          name: account.name,
+          grade: account.grade,
+          email: account.email,
+          isGuest: false
+        });
+        enterApp();
+        showToast(`З поверненням, ${account.name.split(/\s+/)[0]}! 👋`);
+      });
+    }
+
+    const guestBtn = document.getElementById('guest-demo-btn');
+    if (guestBtn) {
+      guestBtn.addEventListener('click', () => {
+        saveSession({
+          userId: 'guest',
+          name: 'Гість (Демо)',
+          grade: '10 клас',
+          email: '',
+          isGuest: true
+        });
+        enterApp();
+        showToast('Відкрито демо-режим «СвійРитм» 👀');
+      });
+    }
+
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) logoutBtn.addEventListener('click', logoutUser);
+    const mobileLogoutBtn = document.getElementById('mobile-logout-btn');
+    if (mobileLogoutBtn) mobileLogoutBtn.addEventListener('click', logoutUser);
 
     // Demo reset (2-step safe click)
     const resetBtn = document.getElementById('reset-demo-btn');
@@ -1650,5 +1957,13 @@
   populateStaticControls();
   bindEvents();
   updateTimerUI();
-  renderAll();
+  if (currentSession) {
+    state = loadState();
+    document.getElementById('auth-screen').hidden = true;
+    document.getElementById('app-shell').hidden = false;
+    renderAll();
+  } else {
+    document.getElementById('auth-screen').hidden = false;
+    document.getElementById('app-shell').hidden = true;
+  }
 })();
