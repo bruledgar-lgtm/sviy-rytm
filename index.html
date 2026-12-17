@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СвійРитм — Інтерактивний навчальний простір</title>
+  <meta name="description" content="СвійРитм — світлий інтерактивний вебзастосунок для планування домашніх завдань, фокусу Помодоро, флеш-карток із міні-тестом і нотаток." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23EEF3FF'/%3E%3Cpath d='M12 21c7-3 14-1 20 4v23c-6-5-13-7-20-4V21z' fill='%234F6EF7' fill-opacity='.22'/%3E%3Cpath d='M52 21c-7-3-14-1-20 4v23c6-5 13-7 20-4V21z' fill='%2320A47B' fill-opacity='.24'/%3E%3Cpath d='M11 38c6 0 9-15 15-15 5 0 7 18 12 18 5 0 8-19 15-19' fill='none' stroke='%234F6EF7' stroke-width='4.8' stroke-linecap='round'/%3E%3Cpath d='M48 9l1.9 4.1L54 15l-4.1 1.9L48 21l-1.9-4.1L42 15l4.1-1.9z' fill='%23F48C42'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative soft ambient background blobs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+    <span class="ambient-orb orb-3"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Mobile Top Header -->
+    <header class="mobile-header" aria-label="Мобільна шапка">
+      <div class="brand-lockup">
+        <div class="custom-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
+            <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#mLogoBg)" stroke="url(#mLogoStroke)" stroke-width="1.5"/>
+            <path d="M13 22C20 19 26.5 21 32 25.5V47.5C26.5 43 20 41 13 44V22Z" fill="#4F6EF7" fill-opacity="0.18"/>
+            <path d="M51 22C44 19 37.5 21 32 25.5V47.5C37.5 43 44 41 51 44V22Z" fill="#20A47B" fill-opacity="0.20"/>
+            <path d="M32 25.5V47.5" stroke="#4F6EF7" stroke-opacity="0.35" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M11 38.5C16.5 38.5 19.5 23.5 25 23.5C30 23.5 32.5 41.5 37.5 41.5C42.5 41.5 45.5 22 52.5 22" stroke="url(#mWaveGrad)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M48.5 9.5L50.3 13.7L54.5 15.5L50.3 17.3L48.5 21.5L46.7 17.3L42.5 15.5L46.7 13.7L48.5 9.5Z" fill="#F48C42"/>
+            <defs>
+              <linearGradient id="mLogoBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFFFFF"/>
+                <stop offset="1" stop-color="#EEF4FF"/>
+              </linearGradient>
+              <linearGradient id="mLogoStroke" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#D6E2FF"/>
+                <stop offset="1" stop-color="#C7EFE2"/>
+              </linearGradient>
+              <linearGradient id="mWaveGrad" x1="11" y1="32" x2="53" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F6EF7"/>
+                <stop offset="1" stop-color="#20A47B"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">Свій<span class="brand-accent">Ритм</span></span>
+          <span class="brand-tag">Навчальний простір</span>
+        </div>
+      </div>
+      <div class="mobile-header-actions">
+        <button type="button" class="icon-btn" id="mobile-theme-btn" aria-label="Перемкнути тему" title="Змінити тему">
+          <span id="mobile-theme-ico" aria-hidden="true">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Головна навігація">
+      <div class="sidebar-top">
+        <div class="brand-lockup" id="brand-home-trigger" role="button" tabindex="0" title="На головну панель">
+          <div class="custom-logo" id="sidebar-logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="46" height="46" fill="none">
+              <rect x="2" y="2" width="60" height="60" rx="19" fill="url(#sLogoBg)" stroke="url(#sLogoStroke)" stroke-width="1.6"/>
+              <!-- Open notebook origami wings -->
+              <path d="M13 22C20 19 26.5 21 32 25.5V47.5C26.5 43 20 41 13 44V22Z" fill="#4F6EF7" fill-opacity="0.17"/>
+              <path d="M51 22C44 19 37.5 21 32 25.5V47.5C37.5 43 44 41 51 44V22Z" fill="#20A47B" fill-opacity="0.20"/>
+              <path d="M32 25.5V47.5" stroke="#4F6EF7" stroke-opacity="0.32" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Signature rhythm wave -->
+              <path class="logo-wave-path" d="M11 38.5C16.5 38.5 19.5 23.5 25 23.5C30 23.5 32.5 41.5 37.5 41.5C42.5 41.5 45.5 22 52.5 22" stroke="url(#sWaveGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Discovery spark -->
+              <path class="logo-spark-path" d="M48.5 9.5L50.3 13.7L54.5 15.5L50.3 17.3L48.5 21.5L46.7 17.3L42.5 15.5L46.7 13.7L48.5 9.5Z" fill="#F48C42"/>
+              <circle cx="15" cy="16" r="2" fill="#4F6EF7" fill-opacity="0.45"/>
+              <defs>
+                <linearGradient id="sLogoBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FFFFFF"/>
+                  <stop offset="1" stop-color="#EEF4FF"/>
+                </linearGradient>
+                <linearGradient id="sLogoStroke" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#D6E2FF"/>
+                  <stop offset="1" stop-color="#C5EFE1"/>
+                </linearGradient>
+                <linearGradient id="sWaveGrad" x1="11" y1="32" x2="53" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#4F6EF7"/>
+                  <stop offset="1" stop-color="#20A47B"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">Свій<span class="brand-accent">Ритм</span></div>
+            <div class="brand-tag">Розумний планер • 7–11 кл.</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Розділи застосунку">
+          <button type="button" class="nav-btn is-active" data-view="dashboard" aria-current="page">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            </span>
+            <span class="nav-text">Сьогодні</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-view="tasks">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span class="nav-text">Завдання</span>
+            <span class="nav-badge" id="nav-tasks-count">0</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-view="focus">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span class="nav-text">Фокус-таймер</span>
+            <span class="nav-live-pill" id="nav-timer-pill" hidden>25:00</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-view="cards">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>
+            </span>
+            <span class="nav-text">Картки й тест</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-view="notes">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+            </span>
+            <span class="nav-text">Нотатки</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-view="mvp">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.2L22 9.2l-5 4.8 1.2 6.8L12 17.6 5.8 20.8 7 14 2 9.2l7.1-1z"/></svg>
+            </span>
+            <span class="nav-text">Паспорт MVP</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="daily-goal-mini">
+          <div class="dgm-head">
+            <span>Денна ціль фокусу</span>
+            <strong id="sidebar-goal-label">35 / 60 хв</strong>
+          </div>
+          <div class="progress-bar-track is-thin">
+            <div class="progress-bar-fill" id="sidebar-goal-bar" style="width: 58%"></div>
+          </div>
+        </div>
+
+        <div class="streak-mini" id="sidebar-streak">
+          <span class="streak-flame" aria-hidden="true">✨</span>
+          <div>
+            <div class="streak-val"><span id="sidebar-streak-days">6</span> днів у ритмі</div>
+            <div class="streak-sub">Чудова стабільність!</div>
+          </div>
+        </div>
+
+        <button type="button" class="sidebar-action-btn" id="theme-toggle-btn">
+          <span id="theme-toggle-label">☀️ Світла палітра</span>
+          <span class="mono-pill" id="theme-toggle-badge">День</span>
+        </button>
+
+        <button type="button" class="sidebar-action-btn is-subtle" id="reset-demo-btn">
+          <span>Оновити демо-дані</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <!-- 1. DASHBOARD VIEW -->
+      <section class="view is-active" id="view-dashboard" aria-labelledby="dash-title">
+        <div class="view-header">
+          <div>
+            <p class="eyebrow" id="dash-date-label">Сьогодні</p>
+            <h1 class="view-title" id="dash-title">Вітаємо у СвійРитм</h1>
+            <p class="view-subtitle">Обери свій поточний стан, сплануй головне й рухайся без перевантаження.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary" data-goto="tasks">+ Додати завдання</button>
+            <button type="button" class="btn btn-primary" data-goto="focus">▶ Почати фокус</button>
+          </div>
+        </div>
+
+        <!-- Interactive Mood & Energy Check-in Banner -->
+        <article class="bento-card mood-banner">
+          <div class="mood-left">
+            <span class="step-tag">Крок 1 • Налаштуй свій темп</span>
+            <h2 class="mood-heading">Як ти почуваєшся зараз?</h2>
+            <div class="mood-pills" id="mood-pills-container" role="group" aria-label="Вибір рівня енергії"></div>
+          </div>
+          <div class="mood-right" id="mood-recommendation-box"></div>
+        </article>
+
+        <!-- KPI Bento Row -->
+        <div class="bento-kpi-grid">
+          <article class="bento-card kpi-card is-interactive" data-goto="tasks" title="Перейти до списку завдань">
+            <div class="kpi-top">
+              <span class="kpi-label">Активні завдання</span>
+              <span class="kpi-icon kpi-blue">📋</span>
+            </div>
+            <strong class="kpi-value" id="kpi-pending">0</strong>
+            <span class="kpi-hint" id="kpi-done-sub">0 виконано сьогодні</span>
+          </article>
+
+          <article class="bento-card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Фокус сьогодні</span>
+              <div class="goal-chips" role="group" aria-label="Денна ціль хвилин">
+                <button type="button" class="goal-chip" data-goal="30">30хв</button>
+                <button type="button" class="goal-chip is-active" data-goal="60">60хв</button>
+                <button type="button" class="goal-chip" data-goal="90">90хв</button>
+              </div>
+            </div>
+            <strong class="kpi-value"><span id="kpi-focus-mins">0</span> <small>хв</small></strong>
+            <span class="kpi-hint" id="kpi-goal-hint">Ціль: 60 хв на день</span>
+          </article>
+
+          <article class="bento-card kpi-card is-interactive" data-goto="cards" title="Перейти до карток і міні-тесту">
+            <div class="kpi-top">
+              <span class="kpi-label">База знань</span>
+              <span class="kpi-icon kpi-mint">🧠</span>
+            </div>
+            <strong class="kpi-value" id="kpi-cards-mastered">0/0</strong>
+            <span class="kpi-hint" id="kpi-cards-pct">0% карток засвоєно</span>
+          </article>
+
+          <article class="bento-card kpi-card kpi-accent">
+            <div class="kpi-top">
+              <span class="kpi-label">Серія стабільності</span>
+              <span class="kpi-icon kpi-peach">🔥</span>
+            </div>
+            <strong class="kpi-value"><span id="kpi-streak">6</span> <small>дн.</small></strong>
+            <span class="kpi-hint">Навчання без пропусків</span>
+          </article>
+        </div>
+
+        <div class="bento-main-grid">
+          <article class="bento-card span-7">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Пріоритети на найближчий час</h2>
+                <p class="card-sub">Клікни галочку для виконання або «У фокус» для запуску таймера</p>
+              </div>
+              <button type="button" class="link-btn" data-goto="tasks">Усі завдання →</button>
+            </div>
+            <div id="dash-tasks-list" class="task-list compact"></div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Ритм фокусу за 7 днів</h2>
+                <p class="card-sub">Натисни на будь-який стовпчик дня для деталей</p>
+              </div>
+              <span class="mono-pill" id="week-total-mins">0 хв</span>
+            </div>
+            <div id="dash-week-chart" class="week-chart" aria-label="Інтерактивний графік хвилин фокусу"></div>
+            <div class="chart-inspector" id="chart-day-inspector">
+              <span id="chart-day-detail">Сьогодні: 35 хв у фокусі</span>
+              <button type="button" class="mini-btn" id="quick-add-15m-btn">+15 хв поза таймером</button>
+            </div>
+          </article>
+
+          <article class="bento-card span-6">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Баланс по шкільних предметах</h2>
+                <p class="card-sub">Клікни на предмет, щоб відфільтрувати його завдання</p>
+              </div>
+            </div>
+            <div id="dash-subject-bars" class="subject-bars"></div>
+          </article>
+
+          <article class="bento-card span-6 quick-study-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Бліц-перевірка просто зараз</h2>
+                <p class="card-sub">Натисни на міні-картку, щоб миттєво підглянути відповідь</p>
+              </div>
+              <span class="step-tag">Інтерактивно</span>
+            </div>
+            <div class="quick-card-preview" id="dash-card-preview" tabindex="0" role="button" aria-label="Показати або сховати відповідь"></div>
+            <div class="quick-card-actions">
+              <button type="button" class="btn btn-primary" data-goto="cards">Тренувати картки</button>
+              <button type="button" class="btn btn-secondary" id="dash-open-quiz-btn">Пройти міні-тест</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2. TASKS VIEW -->
+      <section class="view" id="view-tasks" aria-labelledby="tasks-title" hidden>
+        <div class="view-header">
+          <div>
+            <p class="eyebrow">Планування без хаосу</p>
+            <h1 class="view-title" id="tasks-title">Домашні завдання та дедлайни</h1>
+            <p class="view-subtitle">Додавай власні завдання або скористайся швидкими шаблонами в один клік.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary" id="toggle-task-form-btn">+ Нове завдання</button>
+          </div>
+        </div>
+
+        <!-- Quick Templates Strip -->
+        <div class="templates-strip">
+          <span class="templates-label">Швидкий старт:</span>
+          <div class="templates-chips" id="task-templates-container"></div>
+        </div>
+
+        <form class="bento-card form-card" id="task-form" hidden>
+          <div class="form-card-head">
+            <h2 class="card-title" id="task-form-heading">Нове завдання</h2>
+          </div>
+          <input type="hidden" id="task-edit-id" value="" />
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="task-title-input">Що потрібно зробити?</label>
+              <input type="text" id="task-title-input" placeholder="Наприклад: Розв’язати №245–248 з алгебри" required maxlength="140" />
+            </div>
+            <div class="field">
+              <label for="task-subject-input">Предмет</label>
+              <select id="task-subject-input"></select>
+            </div>
+            <div class="field">
+              <label for="task-due-input">Дата здачі</label>
+              <input type="date" id="task-due-input" required />
+            </div>
+            <div class="field">
+              <label for="task-priority-input">Пріоритет</label>
+              <select id="task-priority-input">
+                <option value="high">🔥 Високий (терміново)</option>
+                <option value="medium" selected>⭐ Середній (основне)</option>
+                <option value="low">🌿 Спокійний (є час)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="task-pomodoros-input">Оцінка часу (сесії по 25 хв)</label>
+              <select id="task-pomodoros-input">
+                <option value="1" selected>🍅 1 сесія (~25 хв)</option>
+                <option value="2">🍅🍅 2 сесії (~50 хв)</option>
+                <option value="3">🍅🍅🍅 3 сесії (~75 хв)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-task-form-btn">Скасувати</button>
+            <button type="submit" class="btn btn-primary" id="save-task-btn">Зберегти завдання</button>
+          </div>
+        </form>
+
+        <!-- Tasks Progress Summary Bar -->
+        <div class="bento-card tasks-progress-banner">
+          <div class="tpb-info">
+            <strong id="tasks-summary-title">Виконано 1 з 6 завдань</strong>
+            <span id="tasks-summary-sub">Продовжуй у тому ж дусі!</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="tasks-summary-bar" style="width: 16%"></div>
+          </div>
+        </div>
+
+        <div class="bento-card toolbar-card">
+          <div class="toolbar-row">
+            <div class="search-wrap">
+              <input type="search" id="task-search-input" placeholder="Пошук за назвою завдання..." aria-label="Пошук завдання" />
+            </div>
+            <select id="task-subject-filter" aria-label="Фільтр за предметом"></select>
+            <div class="segmented" role="group" aria-label="Фільтр за статусом">
+              <button type="button" class="seg-btn is-active" data-status="all">Усі</button>
+              <button type="button" class="seg-btn" data-status="active">Активні</button>
+              <button type="button" class="seg-btn" data-status="done">Виконані</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div id="tasks-list-container" class="task-list"></div>
+        </div>
+      </section>
+
+      <!-- 3. FOCUS TIMER VIEW -->
+      <section class="view" id="view-focus" aria-labelledby="focus-title" hidden>
+        <div class="view-header">
+          <div>
+            <p class="eyebrow">Студія концентрації</p>
+            <h1 class="view-title" id="focus-title">Фокус-таймер Помодоро</h1>
+            <p class="view-subtitle">Обери тривалість, прив’яжи завдання та увімкни приємний фоновий шум для занурення.</p>
+          </div>
+        </div>
+
+        <div class="focus-layout">
+          <article class="bento-card timer-card">
+            <div class="preset-row" role="group" aria-label="Режими таймера">
+              <button type="button" class="preset-btn is-active" data-mins="25" data-mode="focus">25 хв • Класика</button>
+              <button type="button" class="preset-btn" data-mins="50" data-mode="focus">50 хв • Глибокий</button>
+              <button type="button" class="preset-btn" data-mins="15" data-mode="focus">15 хв • Легкий старт</button>
+              <button type="button" class="preset-btn is-break" data-mins="5" data-mode="break">☕ 5 хв • Перерва</button>
+            </div>
+
+            <div class="timer-ring-wrap" id="timer-ring-container">
+              <svg class="timer-svg" viewBox="0 0 250 250" aria-hidden="true">
+                <circle class="timer-track" cx="125" cy="125" r="108" />
+                <circle class="timer-progress" id="timer-progress-ring" cx="125" cy="125" r="108" />
+              </svg>
+              <div class="timer-center">
+                <span class="timer-mode-badge" id="timer-mode-label">Час для фокусу</span>
+                <div class="timer-clock" id="timer-display">25:00</div>
+                <span class="timer-task-caption" id="timer-active-task-label">Вільна сесія</span>
+              </div>
+            </div>
+
+            <div class="timer-controls">
+              <button type="button" class="btn btn-primary btn-lg" id="timer-start-btn">▶ Старт</button>
+              <button type="button" class="btn btn-secondary" id="timer-reset-btn">Скинути</button>
+              <button type="button" class="btn btn-secondary" id="timer-plus5-btn">+5 хв</button>
+              <button type="button" class="btn btn-success" id="timer-finish-btn">✓ Зарахувати хвилини</button>
+            </div>
+
+            <div class="pomodoro-dots-bar">
+              <span>Завершені сесії сьогодні:</span>
+              <div class="pomo-dots" id="pomo-dots-container"></div>
+            </div>
+          </article>
+
+          <div class="focus-side">
+            <article class="bento-card">
+              <span class="step-tag">Прив’язка</span>
+              <h2 class="card-title" style="margin-top:6px">Над чим працюємо зараз?</h2>
+              <p class="card-sub">Обери завдання зі списку — після завершення його можна закрити одним кліком</p>
+              <div class="field" style="margin-top: 12px;">
+                <select id="focus-task-select" aria-label="Обрати завдання для фокусу"></select>
+              </div>
+              <div id="focus-linked-task-box" class="linked-task-box" hidden>
+                <span id="focus-linked-task-name"></span>
+                <button type="button" class="btn btn-success btn-sm" id="complete-linked-task-btn">Виконано ✓</button>
+              </div>
+            </article>
+
+            <article class="bento-card">
+              <div class="sound-head">
+                <div>
+                  <h2 class="card-title">Жива звукова атмосфера</h2>
+                  <p class="card-sub">Генерується прямо в браузері (працює офлайн)</p>
+                </div>
+                <div class="eq-bars" id="sound-eq-indicator" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="sound-options" role="group" aria-label="Вибір фонового звуку">
+                <button type="button" class="sound-btn is-active" data-sound="off">🔇 Тиша</button>
+                <button type="button" class="sound-btn" data-sound="rain">🌧️ М’який дощ</button>
+                <button type="button" class="sound-btn" data-sound="wind">🍃 Лісовий вітер</button>
+                <button type="button" class="sound-btn" data-sound="brown">🌊 Теплий шум</button>
+              </div>
+              <div class="volume-row">
+                <label for="sound-volume-slider">Гучність фону</label>
+                <input type="range" id="sound-volume-slider" min="0" max="100" value="35" />
+                <span class="mono-pill" id="sound-volume-val">35%</span>
+              </div>
+            </article>
+
+            <article class="bento-card tip-card">
+              <h2 class="card-title">💡 Як працює метод Помодоро?</h2>
+              <ol class="clean-steps">
+                <li>Обери <strong>одне конкретне завдання</strong> та прибери телефон.</li>
+                <li>Працюй <strong>25 хвилин</strong> без перемикань між вкладками.</li>
+                <li>Відпочинь <strong>5 хвилин</strong>: подивись у вікно або випий води.</li>
+              </ol>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. FLASHCARDS & QUIZ VIEW -->
+      <section class="view" id="view-cards" aria-labelledby="cards-title" hidden>
+        <div class="view-header">
+          <div>
+            <p class="eyebrow">Активне запам’ятовування</p>
+            <h1 class="view-title" id="cards-title">Картки знань та Міні-тест</h1>
+            <p class="view-subtitle">Повторюй правила й формули за допомогою 3D-карток або перевір себе у вікторині.</p>
+          </div>
+          <div class="header-actions">
+            <div class="segmented" role="group" aria-label="Режим навчання">
+              <button type="button" class="seg-btn is-active" data-study-mode="flip">🗂️ 3D-Картки</button>
+              <button type="button" class="seg-btn" data-study-mode="quiz">🎯 Міні-тест</button>
+            </div>
+            <button type="button" class="btn btn-secondary" id="cards-shuffle-btn">🔀 Перемішати</button>
+            <button type="button" class="btn btn-primary" id="toggle-card-form-btn">+ Своя картка</button>
+          </div>
+        </div>
+
+        <form class="bento-card form-card" id="card-form" hidden>
+          <div class="form-card-head">
+            <h2 class="card-title">Створити нову картку знань</h2>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="card-subject-input">Предмет</label>
+              <select id="card-subject-input"></select>
+            </div>
+            <div class="field span-2">
+              <label for="card-front-input">Запитання, дата або термін (лицьова сторона)</label>
+              <input type="text" id="card-front-input" placeholder="Наприклад: Теорема Піфагора" required maxlength="180" />
+            </div>
+            <div class="field span-3">
+              <label for="card-back-input">Відповідь або пояснення (зворотна сторона)</label>
+              <textarea id="card-back-input" rows="2" placeholder="У прямокутному трикутнику квадрат гіпотенузи дорівнює сумі квадратів катетів: c² = a² + b²" required maxlength="340"></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-card-form-btn">Скасувати</button>
+            <button type="submit" class="btn btn-primary">Додати у колоду</button>
+          </div>
+        </form>
+
+        <div class="bento-card toolbar-card">
+          <div class="deck-pills" id="cards-deck-pills" role="group" aria-label="Предмети карток"></div>
+          <div class="deck-progress-row">
+            <span id="cards-progress-text">Засвоєно 0 з 0</span>
+            <div class="progress-bar-track"><div class="progress-bar-fill" id="cards-progress-fill"></div></div>
+          </div>
+        </div>
+
+        <!-- Mode A: 3D Flip Stage -->
+        <div class="flashcard-stage" id="study-flip-stage">
+          <div class="flashcard" id="flashcard-el" tabindex="0" role="button" aria-label="Натисніть або натисніть Пробіл, щоб перевернути картку">
+            <div class="flashcard-inner">
+              <div class="flashcard-face flashcard-front">
+                <div class="fc-top">
+                  <span class="subject-pill" id="fc-subject-front">Предмет</span>
+                  <span class="fc-side-tag">ПИТАННЯ</span>
+                  <span class="fc-counter" id="fc-counter-front">1 / 1</span>
+                </div>
+                <div class="fc-body" id="fc-front-text">Запитання</div>
+                <div class="fc-hint">👆 Клікни на картку або натисни <kbd>Space</kbd>, щоб перевірити відповідь</div>
+              </div>
+              <div class="flashcard-face flashcard-back">
+                <div class="fc-top">
+                  <span class="subject-pill" id="fc-subject-back">Предмет</span>
+                  <span class="fc-side-tag is-answer">ВІДПОВІДЬ</span>
+                  <span class="fc-status-pill" id="fc-mastered-badge">На вивченні</span>
+                </div>
+                <div class="fc-body" id="fc-back-text">Відповідь</div>
+                <div class="fc-hint">Оціни себе чесно: чи вдалося згадати правильно?</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flashcard-controls">
+            <button type="button" class="btn btn-secondary" id="fc-prev-btn">← Попередня</button>
+            <button type="button" class="btn btn-amber" id="fc-repeat-btn">Ще повторити</button>
+            <button type="button" class="btn btn-success" id="fc-know-btn">✓ Добре знаю!</button>
+            <button type="button" class="btn btn-secondary" id="fc-next-btn">Наступна →</button>
+          </div>
+          <div class="flashcard-subactions">
+            <button type="button" class="link-btn danger-link" id="fc-delete-btn" hidden>Видалити власну картку</button>
+          </div>
+        </div>
+
+        <!-- Mode B: Interactive 4-option Quiz Stage -->
+        <div class="quiz-stage" id="study-quiz-stage" hidden>
+          <article class="bento-card quiz-card">
+            <div class="quiz-top">
+              <span class="subject-pill" id="quiz-subject-pill">Предмет</span>
+              <div class="quiz-score-pill">Рахунок: <strong id="quiz-score-val">0 / 0</strong></div>
+            </div>
+            <h2 class="quiz-question" id="quiz-question-text">Запитання вікторини</h2>
+            <div class="quiz-options" id="quiz-options-container"></div>
+            <div class="quiz-feedback" id="quiz-feedback-box" hidden></div>
+            <div class="quiz-actions">
+              <button type="button" class="btn btn-primary" id="quiz-next-btn" hidden>Наступне запитання →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. NOTES VIEW -->
+      <section class="view" id="view-notes" aria-labelledby="notes-title" hidden>
+        <div class="view-header">
+          <div>
+            <p class="eyebrow">Шпаргалки та формули</p>
+            <h1 class="view-title" id="notes-title">Розумні шкільні нотатки</h1>
+            <p class="view-subtitle">Зберігай головне з уроків, закріплюй важливе та перетворюй нотатки на картки знань.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary" id="toggle-note-form-btn">+ Нова нотатка</button>
+          </div>
+        </div>
+
+        <form class="bento-card form-card" id="note-form" hidden>
+          <div class="form-card-head">
+            <h2 class="card-title" id="note-form-heading">Нова нотатка</h2>
+          </div>
+          <input type="hidden" id="note-edit-id" value="" />
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="note-title-input">Тема / Заголовок</label>
+              <input type="text" id="note-title-input" placeholder="Наприклад: Формули скороченого множення" required maxlength="100" />
+            </div>
+            <div class="field">
+              <label for="note-subject-input">Предмет</label>
+              <select id="note-subject-input"></select>
+            </div>
+            <div class="field span-3">
+              <label for="note-body-input">Зміст конспекту</label>
+              <textarea id="note-body-input" rows="4" placeholder="Запиши формули, правила або винятки..." required maxlength="1500"></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-note-form-btn">Скасувати</button>
+            <button type="submit" class="btn btn-primary">Зберегти нотатку</button>
+          </div>
+        </form>
+
+        <div class="bento-card toolbar-card">
+          <div class="toolbar-row is-two-col">
+            <div class="search-wrap">
+              <input type="search" id="note-search-input" placeholder="Швидкий пошук за заголовком або текстом..." aria-label="Пошук у нотатках" />
+            </div>
+            <select id="note-subject-filter" aria-label="Фільтр нотаток за предметом"></select>
+          </div>
+        </div>
+
+        <div id="notes-grid" class="notes-grid"></div>
+      </section>
+
+      <!-- 6. MVP PASSPORT VIEW -->
+      <section class="view" id="view-mvp" aria-labelledby="mvp-title" hidden>
+        <div class="view-header">
+          <div>
+            <p class="eyebrow">Презентація шкільного проєкту</p>
+            <h1 class="view-title" id="mvp-title">Паспорт MVP та Айдентика</h1>
+            <p class="view-subtitle">Уся структура проєкту за вимогами завдання — готова до демонстрації на уроці.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary" id="copy-mvp-btn">📋 Скопіювати весь текст MVP</button>
+          </div>
+        </div>
+
+        <div id="mvp-content" class="mvp-grid"></div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Нижня навігація">
+      <button type="button" class="mnav-btn is-active" data-view="dashboard">
+        <span>Сьогодні</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="tasks">
+        <span>Завдання</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="focus">
+        <span>Фокус</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="cards">
+        <span>Картки</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="notes">
+        <span>Нотатки</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="mvp">
+        <span>MVP</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

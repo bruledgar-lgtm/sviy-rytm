@@ -1,0 +1,1654 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'sviy_rytm_state_v2';
+  const THEME_KEY = 'sviy_rytm_theme_v2';
+  const { SUBJECTS, MOODS, TASK_TEMPLATES, MVP_SPEC, createInitialState } = window.SVIY_RYTM_DATA;
+
+  let state = loadState();
+  let activeView = 'dashboard';
+  let dashBlitzRevealed = false;
+
+  // Filters
+  let taskFilterStatus = 'all';
+  let taskFilterSubject = 'all';
+  let taskSearchQuery = '';
+  let noteFilterSubject = 'all';
+  let noteSearchQuery = '';
+
+  // Flashcards & Quiz state
+  let studyMode = 'flip'; // 'flip' | 'quiz'
+  let cardDeckSubject = 'all';
+  let cardIndex = 0;
+  let cardFlipped = false;
+  let quizScore = 0;
+  let quizTotal = 0;
+  let quizCurrentCard = null;
+  let quizAnswered = false;
+
+  // Timer state (r = 108)
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 108;
+  let timerTotalSeconds = 25 * 60;
+  let timerRemainingSeconds = 25 * 60;
+  let timerMode = 'focus';
+  let timerRunning = false;
+  let timerIntervalId = null;
+  let timerElapsedSessionSeconds = 0;
+  let activeFocusTaskId = '';
+
+  // Web Audio ambient synthesizer (offline, lazy-init on user click)
+  const AmbientAudio = {
+    ctx: null,
+    gainNode: null,
+    sourceNode: null,
+    filterNode: null,
+    lfoNode: null,
+    lfoGain: null,
+    mode: 'off',
+    volume: 0.35,
+
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      return this.ctx;
+    },
+
+    stop() {
+      ['lfoNode', 'sourceNode'].forEach((k) => {
+        if (this[k]) {
+          try { this[k].stop(); } catch (_) {}
+          try { this[k].disconnect(); } catch (_) {}
+          this[k] = null;
+        }
+      });
+      ['lfoGain', 'filterNode', 'gainNode'].forEach((k) => {
+        if (this[k]) {
+          try { this[k].disconnect(); } catch (_) {}
+          this[k] = null;
+        }
+      });
+    },
+
+    setMode(mode) {
+      this.mode = mode;
+      this.stop();
+      const eq = document.getElementById('sound-eq-indicator');
+      if (eq) eq.classList.toggle('is-playing', mode !== 'off');
+      if (mode === 'off') return;
+
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const bufferSize = ctx.sampleRate * 3;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      if (mode === 'brown') {
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 2.8;
+        }
+      } else {
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.42;
+        }
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      if (mode === 'rain') {
+        filter.type = 'bandpass';
+        filter.frequency.value = 980;
+        filter.Q.value = 0.65;
+      } else if (mode === 'wind') {
+        filter.type = 'bandpass';
+        filter.frequency.value = 440;
+        filter.Q.value = 2.4;
+
+        // Gentle wind swell LFO
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.16;
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start();
+        this.lfoNode = lfo;
+        this.lfoGain = lfoGain;
+      } else {
+        filter.type = 'lowpass';
+        filter.frequency.value = 310;
+      }
+
+      const gain = ctx.createGain();
+      gain.gain.value = this.volume * 0.25;
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+
+      this.sourceNode = source;
+      this.filterNode = filter;
+      this.gainNode = gain;
+    },
+
+    setVolume(val) {
+      this.volume = val;
+      if (this.gainNode && this.ctx) {
+        this.gainNode.gain.setTargetAtTime(val * 0.25, this.ctx.currentTime, 0.05);
+      }
+    },
+
+    playChime() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.12 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.48);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.12);
+        osc.stop(now + idx * 0.12 + 0.52);
+      });
+    }
+  };
+
+  function loadState() {
+    const defaults = createInitialState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.flashcards) && Array.isArray(parsed.notes)) {
+          return Object.assign({}, defaults, parsed);
+        }
+      }
+    } catch (_) {}
+    return defaults;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getSubject(id) {
+    return (
+      SUBJECTS.find((s) => s.id === id) || {
+        id: 'other',
+        name: 'Загальне',
+        short: 'Загальне',
+        color: '#4F6EF7',
+        bg: '#EEF2FF',
+        icon: '📌'
+      }
+    );
+  }
+
+  function showToast(message) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 2700);
+  }
+
+  function formatDueDate(isoDate) {
+    if (!isoDate) return { text: 'Без дати', urgent: false };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(isoDate + 'T00:00:00');
+    const diffDays = Math.round((target - today) / 86400000);
+    if (diffDays < 0) return { text: 'Прострочено', urgent: true };
+    if (diffDays === 0) return { text: 'Сьогодні', urgent: true };
+    if (diffDays === 1) return { text: 'Завтра', urgent: true };
+    return {
+      text: target.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }),
+      urgent: false
+    };
+  }
+
+  function priorityMeta(prio) {
+    if (prio === 'high') return { label: 'Високий', cls: 'prio-high' };
+    if (prio === 'low') return { label: 'Спокійний', cls: 'prio-low' };
+    return { label: 'Середній', cls: 'prio-medium' };
+  }
+
+  // View Switching
+  function switchView(viewName) {
+    activeView = viewName;
+    document.querySelectorAll('.view').forEach((sec) => {
+      const match = sec.id === `view-${viewName}`;
+      sec.hidden = !match;
+      sec.classList.toggle('is-active', match);
+    });
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      const isActive = btn.getAttribute('data-view') === viewName;
+      btn.classList.toggle('is-active', isActive);
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    renderAll();
+  }
+
+  // Theme (Light Porcelain by default!)
+  function initTheme() {
+    let saved = 'light';
+    try {
+      saved = localStorage.getItem(THEME_KEY) || 'light';
+    } catch (_) {}
+    applyTheme(saved);
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const label = document.getElementById('theme-toggle-label');
+    const badge = document.getElementById('theme-toggle-badge');
+    const mIco = document.getElementById('mobile-theme-ico');
+    if (label) label.textContent = theme === 'dark' ? '🌙 Вечірня палітра' : '☀️ Світла палітра';
+    if (badge) badge.textContent = theme === 'dark' ? 'Вечір' : 'День';
+    if (mIco) mIco.textContent = theme === 'dark' ? '🌙' : '☀️';
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch (_) {}
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = current === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    showToast(next === 'light' ? 'Увімкнено світлу денну палітру ☀️' : 'Увімкнено м’який вечірній режим 🌙');
+  }
+
+  // Populate Subject Selects & Templates
+  function populateStaticControls() {
+    const formSelects = ['task-subject-input', 'card-subject-input', 'note-subject-input'];
+    formSelects.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = SUBJECTS.map((s) => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('');
+    });
+
+    const filterSelects = ['task-subject-filter', 'note-subject-filter'];
+    filterSelects.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML =
+        '<option value="all">Усі предмети</option>' +
+        SUBJECTS.map((s) => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('');
+    });
+
+    const tplContainer = document.getElementById('task-templates-container');
+    if (tplContainer) {
+      tplContainer.innerHTML = TASK_TEMPLATES.map(
+        (tpl, idx) =>
+          `<button type="button" class="template-chip" data-tpl-idx="${idx}">${escapeHtml(tpl.label)}</button>`
+      ).join('');
+    }
+  }
+
+  // Dashboard
+  function renderMoodBanner() {
+    const pillsEl = document.getElementById('mood-pills-container');
+    const recEl = document.getElementById('mood-recommendation-box');
+    if (!pillsEl || !recEl) return;
+
+    const currentMood = MOODS.find((m) => m.id === state.mood) || MOODS[1];
+
+    pillsEl.innerHTML = MOODS.map(
+      (m) => `
+        <button type="button" class="mood-pill ${m.id === currentMood.id ? 'is-active' : ''}" data-mood-id="${m.id}">
+          <span>${m.emoji}</span>
+          <span>${escapeHtml(m.label)}</span>
+        </button>
+      `
+    ).join('');
+
+    recEl.innerHTML = `
+      <p class="mood-tip-text">${escapeHtml(currentMood.tip)}</p>
+      <button type="button" class="btn btn-primary btn-sm" data-mood-start="${currentMood.recommendedMins}">
+        ▶ ${escapeHtml(currentMood.actionLabel)}
+      </button>
+    `;
+  }
+
+  function renderDashboard() {
+    const hour = new Date().getHours();
+    const greeting =
+      hour < 12 ? 'Доброго ранку! Спіймай свій ритм' : hour < 18 ? 'Продуктивного дня!' : 'Спокійного навчального вечора!';
+    const dashTitle = document.getElementById('dash-title');
+    if (dashTitle) dashTitle.textContent = greeting;
+
+    const dateLabel = document.getElementById('dash-date-label');
+    if (dateLabel) {
+      dateLabel.textContent = new Date().toLocaleDateString('uk-UA', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+    }
+
+    renderMoodBanner();
+
+    const pending = state.tasks.filter((t) => !t.done);
+    const doneCount = state.tasks.length - pending.length;
+    const masteredCount = state.flashcards.filter((c) => c.known).length;
+    const totalCards = state.flashcards.length;
+    const masteredPct = totalCards ? Math.round((masteredCount / totalCards) * 100) : 0;
+    const goal = state.dailyGoalMinutes || 60;
+    const goalPct = Math.min(100, Math.round((state.todayFocusMinutes / goal) * 100));
+
+    document.getElementById('kpi-pending').textContent = String(pending.length);
+    document.getElementById('kpi-done-sub').textContent = `${doneCount} із ${state.tasks.length} виконано`;
+    document.getElementById('kpi-focus-mins').textContent = String(state.todayFocusMinutes);
+    document.getElementById('kpi-goal-hint').textContent =
+      state.todayFocusMinutes >= goal
+        ? `🎉 Денну ціль (${goal} хв) виконано!`
+        : `Ціль: ${goal} хв (${goalPct}% виконано)`;
+
+    document.querySelectorAll('.goal-chip').forEach((chip) => {
+      chip.classList.toggle('is-active', Number(chip.getAttribute('data-goal')) === goal);
+    });
+
+    document.getElementById('sidebar-goal-label').textContent = `${state.todayFocusMinutes} / ${goal} хв`;
+    document.getElementById('sidebar-goal-bar').style.width = `${goalPct}%`;
+
+    document.getElementById('kpi-cards-mastered').textContent = `${masteredCount}/${totalCards}`;
+    document.getElementById('kpi-cards-pct').textContent = `${masteredPct}% карток засвоєно`;
+    document.getElementById('kpi-streak').textContent = String(state.streakDays);
+    document.getElementById('sidebar-streak-days').textContent = String(state.streakDays);
+    document.getElementById('nav-tasks-count').textContent = String(pending.length);
+
+    // Top 4 priority tasks
+    const dashTasksList = document.getElementById('dash-tasks-list');
+    const prioWeight = { high: 0, medium: 1, low: 2 };
+    const topTasks = [...pending]
+      .sort((a, b) => {
+        const dCmp = (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+        if (dCmp !== 0) return dCmp;
+        return (prioWeight[a.priority] || 1) - (prioWeight[b.priority] || 1);
+      })
+      .slice(0, 4);
+
+    if (topTasks.length === 0) {
+      dashTasksList.innerHTML =
+        '<div class="empty-state">🎉 Усі домашні завдання виконано! Час відпочити або пройти міні-тест.</div>';
+    } else {
+      dashTasksList.innerHTML = topTasks.map((t) => renderTaskRowHtml(t, true)).join('');
+    }
+
+    // Interactive 7-day SVG Bar Chart
+    const daysShort = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+    const daysFull = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П’ятниця', 'Субота', 'Сьогодні (Неділя)'];
+    const minsArr = Array.isArray(state.weekMinutes) && state.weekMinutes.length === 7
+      ? state.weekMinutes
+      : [30, 45, 25, 65, 50, 35, 35];
+    const totalWeek = minsArr.reduce((acc, v) => acc + v, 0);
+    document.getElementById('week-total-mins').textContent = `${totalWeek} хв за тиждень`;
+
+    const selIdx = typeof state.selectedDayIndex === 'number' ? state.selectedDayIndex : 6;
+    const maxVal = Math.max(...minsArr, 60);
+    const chartW = 360;
+    const chartH = 165;
+    const colW = chartW / 7;
+
+    const barsSvg = minsArr
+      .map((val, idx) => {
+        const barH = Math.max(10, Math.round((val / maxVal) * 104));
+        const x = idx * colW + 12;
+        const y = chartH - 28 - barH;
+        const isToday = idx === 6;
+        const isSelected = idx === selIdx;
+        return `
+          <g class="chart-bar-group" data-day-idx="${idx}">
+            <text class="chart-val" x="${x + 14}" y="${y - 6}" text-anchor="middle">${val}</text>
+            <rect class="chart-bar ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}" x="${x}" y="${y}" width="28" height="${barH}" rx="8"></rect>
+            <text class="chart-label" x="${x + 14}" y="${chartH - 8}" text-anchor="middle">${daysShort[idx]}</text>
+          </g>
+        `;
+      })
+      .join('');
+
+    document.getElementById('dash-week-chart').innerHTML = `<svg viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Інтерактивна діаграма фокусу">${barsSvg}</svg>`;
+
+    const maxDayMins = Math.max(...minsArr);
+    const selMins = minsArr[selIdx];
+    const detailText =
+      selMins === maxDayMins && selMins > 0
+        ? `${daysFull[selIdx]}: ${selMins} хв — рекорд тижня! 🏆`
+        : `${daysFull[selIdx]}: ${selMins} хв зосередженого навчання`;
+    document.getElementById('chart-day-detail').textContent = detailText;
+
+    // Clickable Subject Progress Bars
+    const subContainer = document.getElementById('dash-subject-bars');
+    const activeSubjects = SUBJECTS.filter((s) => state.tasks.some((t) => t.subject === s.id));
+    if (activeSubjects.length === 0) {
+      subContainer.innerHTML = '<div class="empty-state">Додай завдання, щоб бачити баланс по предметах.</div>';
+    } else {
+      subContainer.innerHTML = activeSubjects
+        .slice(0, 5)
+        .map((s) => {
+          const allSub = state.tasks.filter((t) => t.subject === s.id);
+          const doneSub = allSub.filter((t) => t.done).length;
+          const pct = Math.round((doneSub / allSub.length) * 100);
+          return `
+            <div class="sub-bar-item" data-jump-subject="${s.id}" title="Відкрити завдання з предмета ${escapeHtml(s.name)}">
+              <div class="sub-bar-top">
+                <span>${s.icon} ${escapeHtml(s.name)}</span>
+                <span>${doneSub}/${allSub.length} (${pct}%)</span>
+              </div>
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" style="width:${pct}%; background:${s.color}"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // Interactive Blitz Card Preview
+    const preview = document.getElementById('dash-card-preview');
+    const nextCard = state.flashcards.find((c) => !c.known) || state.flashcards[0];
+    if (nextCard) {
+      const subj = getSubject(nextCard.subject);
+      preview.innerHTML = `
+        <span class="subject-pill" style="background:${subj.bg}; color:${subj.color}">${subj.icon} ${escapeHtml(subj.name)}</span>
+        <div class="q-title">${escapeHtml(nextCard.front)}</div>
+        ${
+          dashBlitzRevealed
+            ? `<div class="q-answer">✓ ${escapeHtml(nextCard.back)}</div>
+               <div class="q-sub">Натисни ще раз, щоб сховати відповідь</div>`
+            : `<div class="q-sub">👆 Натисни сюди, щоб миттєво перевірити себе</div>`
+        }
+      `;
+    } else {
+      preview.innerHTML = '<div class="q-sub">Створи свою першу картку знань!</div>';
+    }
+  }
+
+  // Tasks View
+  function renderTaskRowHtml(task, compact) {
+    const subj = getSubject(task.subject);
+    const due = formatDueDate(task.dueDate);
+    const prio = priorityMeta(task.priority);
+    const pomos = Number(task.pomodoros) || 1;
+    return `
+      <div class="task-row ${task.done ? 'is-done' : ''}" data-task-id="${escapeHtml(task.id)}">
+        <button type="button" class="task-check" data-action="toggle-task" aria-label="Позначити виконаним">
+          ${task.done ? '✓' : ''}
+        </button>
+        <div class="task-main">
+          <div class="task-title">${escapeHtml(task.title)}</div>
+          <div class="task-meta">
+            <span class="subject-pill" style="background:${subj.bg}; color:${subj.color}">${subj.icon} ${escapeHtml(subj.name)}</span>
+            <span class="due-pill ${due.urgent && !task.done ? 'is-urgent' : ''}">📅 ${escapeHtml(due.text)}</span>
+            <span class="prio-badge ${prio.cls}">${prio.label}</span>
+            <span class="pomo-est-pill" title="Орієнтовна кількість фокус-сесій">${'🍅'.repeat(Math.min(3, pomos))}</span>
+          </div>
+        </div>
+        <div class="task-actions">
+          ${!task.done ? '<button type="button" class="mini-btn" data-action="focus-task">▶ У фокус</button>' : ''}
+          ${!compact ? '<button type="button" class="mini-btn" data-action="edit-task" title="Редагувати">✎</button>' : ''}
+          ${!compact ? '<button type="button" class="mini-btn is-danger" data-action="delete-task" aria-label="Видалити завдання">✕</button>' : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTasks() {
+    const total = state.tasks.length;
+    const done = state.tasks.filter((t) => t.done).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('tasks-summary-title').textContent = `Виконано ${done} із ${total} завдань (${pct}%)`;
+    document.getElementById('tasks-summary-sub').textContent =
+      total === 0
+        ? 'Додай перше завдання зі швидких шаблонів вище'
+        : done === total
+          ? 'Усі завдання закрито — блискучий результат! 🌟'
+          : `Залишилось активних: ${total - done}`;
+    document.getElementById('tasks-summary-bar').style.width = `${pct}%`;
+
+    const subjFilterEl = document.getElementById('task-subject-filter');
+    if (subjFilterEl && subjFilterEl.value !== taskFilterSubject) {
+      subjFilterEl.value = taskFilterSubject;
+    }
+
+    const container = document.getElementById('tasks-list-container');
+    const q = taskSearchQuery.trim().toLowerCase();
+
+    const filtered = state.tasks
+      .filter((t) => {
+        if (taskFilterStatus === 'active' && t.done) return false;
+        if (taskFilterStatus === 'done' && !t.done) return false;
+        if (taskFilterSubject !== 'all' && t.subject !== taskFilterSubject) return false;
+        if (q && !t.title.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+      });
+
+    if (filtered.length === 0) {
+      container.innerHTML =
+        '<div class="empty-state">За обраним фільтром завдань немає. Спробуй змінити фільтр або натисни шаблон вище!</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map((t) => renderTaskRowHtml(t, false)).join('');
+  }
+
+  // Focus Timer Studio
+  function populateFocusTaskSelect() {
+    const select = document.getElementById('focus-task-select');
+    if (!select) return;
+    const activeTasks = state.tasks.filter((t) => !t.done);
+    select.innerHTML =
+      '<option value="">Вільна сесія (без конкретного завдання)</option>' +
+      activeTasks
+        .map((t) => {
+          const s = getSubject(t.subject);
+          return `<option value="${escapeHtml(t.id)}">${s.icon} ${escapeHtml(t.title)}</option>`;
+        })
+        .join('');
+
+    if (activeFocusTaskId && activeTasks.some((t) => t.id === activeFocusTaskId)) {
+      select.value = activeFocusTaskId;
+    } else {
+      activeFocusTaskId = '';
+      select.value = '';
+    }
+    updateActiveFocusTaskLabel();
+    renderPomoDots();
+  }
+
+  function updateActiveFocusTaskLabel() {
+    const label = document.getElementById('timer-active-task-label');
+    const box = document.getElementById('focus-linked-task-box');
+    const boxName = document.getElementById('focus-linked-task-name');
+    const task = state.tasks.find((t) => t.id === activeFocusTaskId && !t.done);
+
+    if (label) label.textContent = task ? task.title : 'Вільна сесія';
+    if (box && boxName) {
+      box.hidden = !task;
+      if (task) boxName.textContent = task.title;
+    }
+  }
+
+  function renderPomoDots() {
+    const container = document.getElementById('pomo-dots-container');
+    if (!container) return;
+    const count = Math.max(0, Number(state.completedPomodorosToday) || 0);
+    if (count === 0) {
+      container.innerHTML = '<span>ще попереду</span>';
+      return;
+    }
+    container.innerHTML = Array.from({ length: Math.min(count, 8) }, () => '<span title="Завершена сесія">🍅</span>').join('') +
+      (count > 8 ? ` <strong>+${count - 8}</strong>` : '');
+  }
+
+  function updateTimerUI() {
+    const mins = Math.floor(timerRemainingSeconds / 60);
+    const secs = timerRemainingSeconds % 60;
+    const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    document.getElementById('timer-display').textContent = formatted;
+
+    const ring = document.getElementById('timer-progress-ring');
+    const ratio = timerTotalSeconds > 0 ? timerRemainingSeconds / timerTotalSeconds : 0;
+    ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+    ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+    ring.classList.toggle('is-break', timerMode === 'break');
+
+    document.getElementById('timer-mode-label').textContent =
+      timerMode === 'break' ? '☕ Час перепочити' : '🎯 Час для фокусу';
+
+    const startBtn = document.getElementById('timer-start-btn');
+    startBtn.textContent = timerRunning ? '⏸ Пауза' : '▶ Старт';
+
+    const livePill = document.getElementById('nav-timer-pill');
+    if (livePill) {
+      livePill.hidden = !timerRunning;
+      livePill.textContent = formatted;
+    }
+
+    const logoMark = document.getElementById('sidebar-logo-mark');
+    if (logoMark) {
+      logoMark.classList.toggle('is-pulsing', timerRunning);
+    }
+  }
+
+  function selectTimerPreset(mins, mode) {
+    timerMode = mode || 'focus';
+    timerTotalSeconds = mins * 60;
+    document.querySelectorAll('.preset-btn').forEach((b) => {
+      const bMins = Number(b.getAttribute('data-mins'));
+      const bMode = b.getAttribute('data-mode');
+      b.classList.toggle('is-active', bMins === mins && bMode === timerMode);
+    });
+    resetTimer();
+  }
+
+  function logFocusMinutes(mins, incrementSession) {
+    if (mins <= 0) return;
+    state.todayFocusMinutes += mins;
+    if (!Array.isArray(state.weekMinutes) || state.weekMinutes.length !== 7) {
+      state.weekMinutes = [30, 45, 25, 65, 50, 35, 35];
+    }
+    state.weekMinutes[6] += mins;
+    state.selectedDayIndex = 6;
+    if (incrementSession) {
+      state.completedPomodorosToday = (Number(state.completedPomodorosToday) || 0) + 1;
+    }
+    saveState();
+    renderDashboard();
+    renderPomoDots();
+    showToast(`Чудово! Додано +${mins} хв у скарбничку фокусу ✨`);
+  }
+
+  function startOrPauseTimer() {
+    if (timerRunning) {
+      clearInterval(timerIntervalId);
+      timerIntervalId = null;
+      timerRunning = false;
+      updateTimerUI();
+      return;
+    }
+
+    timerRunning = true;
+    updateTimerUI();
+    timerIntervalId = setInterval(() => {
+      if (timerRemainingSeconds > 0) {
+        timerRemainingSeconds -= 1;
+        if (timerMode === 'focus') {
+          timerElapsedSessionSeconds += 1;
+        }
+        updateTimerUI();
+      } else {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+        timerRunning = false;
+        AmbientAudio.playChime();
+        if (timerMode === 'focus') {
+          const earnedMins = Math.max(1, Math.round(timerElapsedSessionSeconds / 60));
+          timerElapsedSessionSeconds = 0;
+          logFocusMinutes(earnedMins, true);
+        } else {
+          showToast('Перерва завершилась! Можна повертатися до навчання 🌿');
+        }
+        timerRemainingSeconds = timerTotalSeconds;
+        updateTimerUI();
+      }
+    }, 1000);
+  }
+
+  function resetTimer() {
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+    timerRunning = false;
+    timerElapsedSessionSeconds = 0;
+    timerRemainingSeconds = timerTotalSeconds;
+    updateTimerUI();
+  }
+
+  // Flashcards & Interactive Quiz
+  function getFilteredCards() {
+    if (cardDeckSubject === 'all') return state.flashcards;
+    return state.flashcards.filter((c) => c.subject === cardDeckSubject);
+  }
+
+  function renderFlashcards() {
+    const deckPills = document.getElementById('cards-deck-pills');
+    const deckSubjects = SUBJECTS.filter((s) => state.flashcards.some((c) => c.subject === s.id));
+    deckPills.innerHTML =
+      `<button type="button" class="deck-pill ${cardDeckSubject === 'all' ? 'is-active' : ''}" data-deck="all">Усі предмети (${state.flashcards.length})</button>` +
+      deckSubjects
+        .map((s) => {
+          const count = state.flashcards.filter((c) => c.subject === s.id).length;
+          return `<button type="button" class="deck-pill ${cardDeckSubject === s.id ? 'is-active' : ''}" data-deck="${s.id}">${s.icon} ${escapeHtml(s.short)} (${count})</button>`;
+        })
+        .join('');
+
+    const cards = getFilteredCards();
+    const knownCount = cards.filter((c) => c.known).length;
+    const pct = cards.length ? Math.round((knownCount / cards.length) * 100) : 0;
+
+    document.getElementById('cards-progress-text').textContent = `Засвоєно ${knownCount} із ${cards.length} (${pct}%)`;
+    document.getElementById('cards-progress-fill').style.width = `${pct}%`;
+
+    const flipStage = document.getElementById('study-flip-stage');
+    const quizStage = document.getElementById('study-quiz-stage');
+    flipStage.hidden = studyMode !== 'flip';
+    quizStage.hidden = studyMode !== 'quiz';
+
+    document.querySelectorAll('[data-study-mode]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-study-mode') === studyMode);
+    });
+
+    if (studyMode === 'quiz') {
+      if (!quizCurrentCard || (cardDeckSubject !== 'all' && quizCurrentCard.subject !== cardDeckSubject)) {
+        prepareNextQuizQuestion();
+      }
+      return;
+    }
+
+    const flashcardEl = document.getElementById('flashcard-el');
+    const deleteBtn = document.getElementById('fc-delete-btn');
+
+    if (cards.length === 0) {
+      document.getElementById('fc-front-text').textContent = 'У цій категорії ще немає карток';
+      document.getElementById('fc-back-text').textContent = 'Натисни «+ Своя картка», щоб створити нову.';
+      document.getElementById('fc-counter-front').textContent = '0 / 0';
+      flashcardEl.classList.remove('is-flipped');
+      deleteBtn.hidden = true;
+      return;
+    }
+
+    if (cardIndex >= cards.length) cardIndex = 0;
+    if (cardIndex < 0) cardIndex = cards.length - 1;
+
+    const card = cards[cardIndex];
+    const subj = getSubject(card.subject);
+
+    const subjFront = document.getElementById('fc-subject-front');
+    subjFront.textContent = `${subj.icon} ${subj.name}`;
+    subjFront.style.background = subj.bg;
+    subjFront.style.color = subj.color;
+
+    const subjBack = document.getElementById('fc-subject-back');
+    subjBack.textContent = `${subj.icon} ${subj.name}`;
+    subjBack.style.background = subj.bg;
+    subjBack.style.color = subj.color;
+
+    document.getElementById('fc-counter-front').textContent = `${cardIndex + 1} / ${cards.length}`;
+    document.getElementById('fc-front-text').textContent = card.front;
+    document.getElementById('fc-back-text').textContent = card.back;
+
+    const statusBadge = document.getElementById('fc-mastered-badge');
+    statusBadge.textContent = card.known ? 'Засвоєно ✓' : 'На вивченні';
+    statusBadge.classList.toggle('is-known', card.known);
+
+    flashcardEl.classList.toggle('is-flipped', cardFlipped);
+    deleteBtn.hidden = !card.custom;
+  }
+
+  function prepareNextQuizQuestion() {
+    const pool = getFilteredCards();
+    const qText = document.getElementById('quiz-question-text');
+    const optsContainer = document.getElementById('quiz-options-container');
+    const feedback = document.getElementById('quiz-feedback-box');
+    const nextBtn = document.getElementById('quiz-next-btn');
+    const subjPill = document.getElementById('quiz-subject-pill');
+
+    feedback.hidden = true;
+    nextBtn.hidden = true;
+    quizAnswered = false;
+
+    document.getElementById('quiz-score-val').textContent = `${quizScore} / ${quizTotal}`;
+
+    if (pool.length === 0) {
+      qText.textContent = 'Додай хоча б одну картку, щоб запустити міні-тест!';
+      optsContainer.innerHTML = '';
+      return;
+    }
+
+    // Prefer unmastered cards first, with randomness
+    const unmastered = pool.filter((c) => !c.known);
+    const candidates = unmastered.length > 0 ? unmastered : pool;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    quizCurrentCard = chosen;
+
+    const subj = getSubject(chosen.subject);
+    subjPill.textContent = `${subj.icon} ${subj.name}`;
+    subjPill.style.background = subj.bg;
+    subjPill.style.color = subj.color;
+
+    qText.textContent = chosen.front;
+
+    // Build 3 distractors (preferring same subject first, then all flashcards)
+    const sameSubjOthers = state.flashcards.filter((c) => c.id !== chosen.id && c.subject === chosen.subject);
+    const anyOthers = state.flashcards.filter((c) => c.id !== chosen.id && c.subject !== chosen.subject);
+    const distractorSource = [...sameSubjOthers, ...anyOthers];
+
+    const shuffledDistractors = distractorSource
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map((c) => ({ text: c.back, correct: false }));
+
+    const options = [{ text: chosen.back, correct: true }, ...shuffledDistractors].sort(() => Math.random() - 0.5);
+
+    optsContainer.innerHTML = options
+      .map(
+        (opt, idx) => `
+          <button type="button" class="quiz-opt-btn" data-correct="${opt.correct ? '1' : '0'}">
+            <strong>${idx + 1}.</strong> ${escapeHtml(opt.text)}
+          </button>
+        `
+      )
+      .join('');
+  }
+
+  // Notes View
+  function renderNotes() {
+    const grid = document.getElementById('notes-grid');
+    const q = noteSearchQuery.trim().toLowerCase();
+
+    const filtered = state.notes
+      .filter((n) => {
+        if (noteFilterSubject !== 'all' && n.subject !== noteFilterSubject) return false;
+        if (q && !n.title.toLowerCase().includes(q) && !n.body.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => (a.pinned === b.pinned ? 0 : a.pinned ? -1 : 1));
+
+    if (filtered.length === 0) {
+      grid.innerHTML =
+        '<div class="bento-card empty-state" style="grid-column:1/-1">Нотаток за цим запитом не знайдено.</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered
+      .map((n) => {
+        const subj = getSubject(n.subject);
+        return `
+          <article class="bento-card note-card ${n.pinned ? 'is-pinned' : ''}" data-note-id="${escapeHtml(n.id)}">
+            <span class="note-stripe" style="background:${subj.color}"></span>
+            <div class="note-top">
+              <span class="subject-pill" style="background:${subj.bg}; color:${subj.color}">${subj.icon} ${escapeHtml(subj.name)}</span>
+              <div class="task-actions">
+                <button type="button" class="mini-btn" data-action="pin-note" title="Закріпити нагорі">${n.pinned ? '📌 Закріплено' : 'Закріпити'}</button>
+                <button type="button" class="mini-btn" data-action="edit-note" title="Редагувати нотатку">✎</button>
+                <button type="button" class="mini-btn is-danger" data-action="delete-note" aria-label="Видалити нотатку">✕</button>
+              </div>
+            </div>
+            <h3 class="note-title">${escapeHtml(n.title)}</h3>
+            <p class="note-body">${escapeHtml(n.body)}</p>
+            <div class="note-footer">
+              <span>Оновлено: ${escapeHtml(n.updatedAt || 'сьогодні')}</span>
+              <div class="task-actions">
+                <button type="button" class="mini-btn" data-action="copy-note" title="Скопіювати текст">📋</button>
+                <button type="button" class="mini-btn" data-action="note-to-card" title="Створити флеш-картку з цієї нотатки">+ У картку</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  // MVP Passport & Bespoke Logo Showcase
+  function renderMvp() {
+    const container = document.getElementById('mvp-content');
+    const swatchesHtml = MVP_SPEC.colors
+      .map(
+        (c) => `
+          <button type="button" class="swatch-btn" data-copy-hex="${c.hex}">
+            <span class="swatch-chip" style="background:${c.hex}"></span>
+            <span>
+              <span class="swatch-hex">${c.hex}</span>
+              <span class="swatch-name">${escapeHtml(c.name)} — ${escapeHtml(c.role)}</span>
+            </span>
+          </button>
+        `
+      )
+      .join('');
+
+    const featuresHtml = MVP_SPEC.features
+      .map(
+        (f) => `
+          <div class="mvp-feature-item">
+            <strong>${escapeHtml(f.title)}</strong>
+            <span>${escapeHtml(f.desc)}</span>
+          </div>
+        `
+      )
+      .join('');
+
+    container.innerHTML = `
+      <article class="bento-card mvp-card span-full brand-showcase">
+        <div class="brand-showcase-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="82" height="82" fill="none">
+            <rect x="2" y="2" width="60" height="60" rx="19" fill="#FAFBFD" stroke="#D6E2FF" stroke-width="1.6"/>
+            <path d="M13 22C20 19 26.5 21 32 25.5V47.5C26.5 43 20 41 13 44V22Z" fill="#4F6EF7" fill-opacity="0.18"/>
+            <path d="M51 22C44 19 37.5 21 32 25.5V47.5C37.5 43 44 41 51 44V22Z" fill="#20A47B" fill-opacity="0.22"/>
+            <path d="M32 25.5V47.5" stroke="#4F6EF7" stroke-opacity="0.35" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M11 38.5C16.5 38.5 19.5 23.5 25 23.5C30 23.5 32.5 41.5 37.5 41.5C42.5 41.5 45.5 22 52.5 22" stroke="url(#mvpWaveGrad)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M48.5 9.5L50.3 13.7L54.5 15.5L50.3 17.3L48.5 21.5L46.7 17.3L42.5 15.5L46.7 13.7L48.5 9.5Z" fill="#F48C42"/>
+            <circle cx="15" cy="16" r="2.2" fill="#4F6EF7" fill-opacity="0.45"/>
+            <defs>
+              <linearGradient id="mvpWaveGrad" x1="11" y1="32" x2="53" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F6EF7"/>
+                <stop offset="1" stop-color="#20A47B"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <span class="mvp-num">АВТОРСЬКА АЙДЕНТИКА ТА ЛОГОТИП</span>
+          <h2>Знак «Книга-Хвиля» — ${escapeHtml(MVP_SPEC.name)}</h2>
+          <p>${escapeHtml(MVP_SPEC.logoStory)}</p>
+          <div class="logo-anatomy-pills">
+            <span class="anatomy-pill">📖 Крила розгорнутого зошита</span>
+            <span class="anatomy-pill">〰️ Хвиля власного ритму</span>
+            <span class="anatomy-pill">✨ Іскра фокусу й відкриття</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card mvp-card span-full">
+        <span class="mvp-num">01 / НАЗВА ПРОЄКТУ</span>
+        <h2>${escapeHtml(MVP_SPEC.name)}</h2>
+        <p>${escapeHtml(MVP_SPEC.tagline)}</p>
+      </article>
+
+      <article class="bento-card mvp-card span-full">
+        <span class="mvp-num">02 / ЦІЛЬ АБО ПРОБЛЕМА</span>
+        <h2>Яку проблему вирішує застосунок</h2>
+        <p>${escapeHtml(MVP_SPEC.problem)}</p>
+      </article>
+
+      <article class="bento-card mvp-card">
+        <span class="mvp-num">03 / ЦІЛЬОВА АУДИТОРІЯ</span>
+        <h2>Для кого створено</h2>
+        <p>${escapeHtml(MVP_SPEC.audience)}</p>
+      </article>
+
+      <article class="bento-card mvp-card">
+        <span class="mvp-num">04 / ДИЗАЙН ТА UX</span>
+        <h2>Візуальна система Airy Bento UI</h2>
+        <p>${escapeHtml(MVP_SPEC.design)}</p>
+      </article>
+
+      <article class="bento-card mvp-card span-full">
+        <span class="mvp-num">05 / СВІТЛА КОЛЬОРОВА ГАМА (клікни, щоб скопіювати HEX)</span>
+        <h2>Палітра «Сонячна порцеляна»</h2>
+        <div class="swatch-grid">${swatchesHtml}</div>
+      </article>
+
+      <article class="bento-card mvp-card span-full">
+        <span class="mvp-num">06 / П’ЯТЬ ОСНОВНИХ ФУНКЦІЙ</span>
+        <h2>Інтерактивні можливості MVP</h2>
+        <div class="mvp-features-list">${featuresHtml}</div>
+      </article>
+    `;
+  }
+
+  function buildMvpPlainText() {
+    const colorsLines = MVP_SPEC.colors.map((c) => `- ${c.hex} (${c.name} — ${c.role})`).join('\n');
+    const featLines = MVP_SPEC.features.map((f) => `${f.title}: ${f.desc}`).join('\n');
+    return [
+      'MVP проєкту',
+      '',
+      `Назва: ${MVP_SPEC.name} — ${MVP_SPEC.tagline}`,
+      '',
+      `Ціль або проблема:\n${MVP_SPEC.problem}`,
+      '',
+      `Цільова аудиторія:\n${MVP_SPEC.audience}`,
+      '',
+      `Дизайн та логотип:\n${MVP_SPEC.design}\n${MVP_SPEC.logoStory}`,
+      '',
+      `Кольори:\n${colorsLines}`,
+      '',
+      `Основні функції (5):\n${featLines}`
+    ].join('\n');
+  }
+
+  async function copyToClipboard(text, successMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+        return;
+      }
+    } catch (_) {}
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg);
+    } catch (_) {
+      showToast('Не вдалося скопіювати автоматично');
+    }
+    ta.remove();
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderTasks();
+    populateFocusTaskSelect();
+    renderFlashcards();
+    renderNotes();
+    renderMvp();
+  }
+
+  // Event Listeners
+  function bindEvents() {
+    // Brand logo -> home
+    const brandHome = document.getElementById('brand-home-trigger');
+    if (brandHome) {
+      brandHome.addEventListener('click', () => switchView('dashboard'));
+    }
+
+    // Global navigation & delegated interactive controls
+    document.addEventListener('click', (e) => {
+      const navTarget = e.target.closest('[data-view]');
+      if (navTarget) {
+        switchView(navTarget.getAttribute('data-view'));
+        return;
+      }
+
+      // Goal chips inside KPI card (must check before [data-goto])
+      const goalChip = e.target.closest('.goal-chip[data-goal]');
+      if (goalChip) {
+        state.dailyGoalMinutes = Number(goalChip.getAttribute('data-goal')) || 60;
+        saveState();
+        renderDashboard();
+        showToast(`Денну ціль змінено на ${state.dailyGoalMinutes} хв 🎯`);
+        return;
+      }
+
+      const gotoTarget = e.target.closest('[data-goto]');
+      if (gotoTarget) {
+        switchView(gotoTarget.getAttribute('data-goto'));
+        return;
+      }
+
+      // Mood selection
+      const moodBtn = e.target.closest('[data-mood-id]');
+      if (moodBtn) {
+        state.mood = moodBtn.getAttribute('data-mood-id');
+        saveState();
+        renderMoodBanner();
+        return;
+      }
+
+      // Mood recommended timer launch
+      const moodStartBtn = e.target.closest('[data-mood-start]');
+      if (moodStartBtn) {
+        const mins = Number(moodStartBtn.getAttribute('data-mood-start')) || 25;
+        selectTimerPreset(mins, 'focus');
+        switchView('focus');
+        showToast(`Налаштовано фокус-сесію на ${mins} хв!`);
+        return;
+      }
+
+      // Interactive week chart bar click
+      const chartGroup = e.target.closest('.chart-bar-group[data-day-idx]');
+      if (chartGroup) {
+        state.selectedDayIndex = Number(chartGroup.getAttribute('data-day-idx'));
+        saveState();
+        renderDashboard();
+        return;
+      }
+
+      // Clickable Subject Progress Bar -> filter tasks
+      const subJump = e.target.closest('[data-jump-subject]');
+      if (subJump) {
+        taskFilterSubject = subJump.getAttribute('data-jump-subject');
+        switchView('tasks');
+        return;
+      }
+
+      // Task Quick Template Chip
+      const tplChip = e.target.closest('.template-chip[data-tpl-idx]');
+      if (tplChip) {
+        const tpl = TASK_TEMPLATES[Number(tplChip.getAttribute('data-tpl-idx'))];
+        if (tpl) {
+          const taskForm = document.getElementById('task-form');
+          document.getElementById('task-edit-id').value = '';
+          document.getElementById('task-form-heading').textContent = 'Нове завдання із шаблону';
+          document.getElementById('task-title-input').value = tpl.title;
+          document.getElementById('task-subject-input').value = tpl.subject;
+          document.getElementById('task-priority-input').value = tpl.priority;
+          document.getElementById('task-pomodoros-input').value = String(tpl.pomodoros);
+          document.getElementById('task-due-input').value = new Date().toISOString().slice(0, 10);
+          taskForm.hidden = false;
+          document.getElementById('task-title-input').focus();
+          showToast('Шаблон підставлено — за потреби уточни номер вправи!');
+        }
+        return;
+      }
+    });
+
+    // Dashboard blitz card reveal & open quiz
+    document.getElementById('dash-card-preview').addEventListener('click', () => {
+      dashBlitzRevealed = !dashBlitzRevealed;
+      renderDashboard();
+    });
+
+    document.getElementById('dash-open-quiz-btn').addEventListener('click', () => {
+      studyMode = 'quiz';
+      prepareNextQuizQuestion();
+      switchView('cards');
+    });
+
+    document.getElementById('quick-add-15m-btn').addEventListener('click', () => {
+      logFocusMinutes(15, false);
+    });
+
+    // Theme toggles
+    document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+    document.getElementById('mobile-theme-btn').addEventListener('click', toggleTheme);
+
+    // Demo reset (2-step safe click)
+    const resetBtn = document.getElementById('reset-demo-btn');
+    let resetArmed = false;
+    resetBtn.addEventListener('click', () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        resetBtn.textContent = 'Підтвердити оновлення?';
+        setTimeout(() => {
+          resetArmed = false;
+          resetBtn.textContent = 'Оновити демо-дані';
+        }, 3200);
+        return;
+      }
+      resetArmed = false;
+      resetBtn.textContent = 'Оновити демо-дані';
+      state = createInitialState();
+      saveState();
+      cardIndex = 0;
+      cardFlipped = false;
+      quizScore = 0;
+      quizTotal = 0;
+      quizCurrentCard = null;
+      resetTimer();
+      renderAll();
+      showToast('Стартові демо-дані оновлено ✨');
+    });
+
+    // Task Form (Create + Edit)
+    const taskForm = document.getElementById('task-form');
+    const dueInput = document.getElementById('task-due-input');
+    dueInput.value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById('toggle-task-form-btn').addEventListener('click', () => {
+      document.getElementById('task-edit-id').value = '';
+      document.getElementById('task-form-heading').textContent = 'Нове завдання';
+      taskForm.reset();
+      dueInput.value = new Date().toISOString().slice(0, 10);
+      taskForm.hidden = !taskForm.hidden;
+      if (!taskForm.hidden) document.getElementById('task-title-input').focus();
+    });
+
+    document.getElementById('cancel-task-form-btn').addEventListener('click', () => {
+      taskForm.hidden = true;
+    });
+
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('task-title-input').value.trim();
+      if (!title) return;
+      const editId = document.getElementById('task-edit-id').value;
+      const payload = {
+        title,
+        subject: document.getElementById('task-subject-input').value,
+        dueDate: document.getElementById('task-due-input').value,
+        priority: document.getElementById('task-priority-input').value,
+        pomodoros: Number(document.getElementById('task-pomodoros-input').value) || 1
+      };
+
+      if (editId) {
+        const existing = state.tasks.find((t) => t.id === editId);
+        if (existing) Object.assign(existing, payload);
+        showToast('Завдання оновлено ✓');
+      } else {
+        state.tasks.unshift(Object.assign({ id: 't-' + Date.now(), done: false }, payload));
+        showToast('Завдання додано у план!');
+      }
+
+      saveState();
+      taskForm.reset();
+      document.getElementById('task-edit-id').value = '';
+      dueInput.value = new Date().toISOString().slice(0, 10);
+      taskForm.hidden = true;
+      renderAll();
+    });
+
+    // Task Filters
+    document.getElementById('task-search-input').addEventListener('input', (e) => {
+      taskSearchQuery = e.target.value;
+      renderTasks();
+    });
+    document.getElementById('task-subject-filter').addEventListener('change', (e) => {
+      taskFilterSubject = e.target.value;
+      renderTasks();
+    });
+    document.querySelectorAll('.seg-btn[data-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        taskFilterStatus = btn.getAttribute('data-status');
+        document.querySelectorAll('.seg-btn[data-status]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderTasks();
+      });
+    });
+
+    // Delegated Task, Note, Quiz & MVP Swatch Actions
+    document.getElementById('main-content').addEventListener('click', (e) => {
+      // Task actions
+      const row = e.target.closest('.task-row[data-task-id]');
+      if (row) {
+        const id = row.getAttribute('data-task-id');
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.getAttribute('data-action');
+        const task = state.tasks.find((t) => t.id === id);
+
+        if (action === 'toggle-task' && task) {
+          task.done = !task.done;
+          saveState();
+          renderAll();
+          showToast(task.done ? 'Завдання виконано! Молодець ✓' : 'Завдання повернуто в роботу');
+        } else if (action === 'delete-task') {
+          state.tasks = state.tasks.filter((t) => t.id !== id);
+          saveState();
+          renderAll();
+          showToast('Завдання видалено');
+        } else if (action === 'edit-task' && task) {
+          document.getElementById('task-edit-id').value = task.id;
+          document.getElementById('task-form-heading').textContent = 'Редагувати завдання';
+          document.getElementById('task-title-input').value = task.title;
+          document.getElementById('task-subject-input').value = task.subject;
+          document.getElementById('task-due-input').value = task.dueDate;
+          document.getElementById('task-priority-input').value = task.priority || 'medium';
+          document.getElementById('task-pomodoros-input').value = String(task.pomodoros || 1);
+          taskForm.hidden = false;
+          document.getElementById('task-title-input').focus();
+        } else if (action === 'focus-task') {
+          activeFocusTaskId = id;
+          switchView('focus');
+          showToast('Завдання прив’язано до фокус-таймера 🎯');
+        }
+        return;
+      }
+
+      // Note actions
+      const noteCard = e.target.closest('.note-card[data-note-id]');
+      if (noteCard) {
+        const noteId = noteCard.getAttribute('data-note-id');
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.getAttribute('data-action');
+        const note = state.notes.find((n) => n.id === noteId);
+        if (!note) return;
+
+        if (action === 'pin-note') {
+          note.pinned = !note.pinned;
+          saveState();
+          renderNotes();
+          showToast(note.pinned ? 'Нотатку закріплено нагорі 📌' : 'Нотатку відкріплено');
+        } else if (action === 'edit-note') {
+          const noteForm = document.getElementById('note-form');
+          document.getElementById('note-edit-id').value = note.id;
+          document.getElementById('note-form-heading').textContent = 'Редагувати нотатку';
+          document.getElementById('note-title-input').value = note.title;
+          document.getElementById('note-subject-input').value = note.subject;
+          document.getElementById('note-body-input').value = note.body;
+          noteForm.hidden = false;
+          document.getElementById('note-title-input').focus();
+        } else if (action === 'copy-note') {
+          copyToClipboard(`${note.title}\n${note.body}`, 'Конспект скопійовано у буфер 📋');
+        } else if (action === 'note-to-card') {
+          state.flashcards.unshift({
+            id: 'fc-' + Date.now(),
+            subject: note.subject,
+            front: note.title,
+            back: note.body.slice(0, 320),
+            known: false,
+            custom: true
+          });
+          saveState();
+          renderDashboard();
+          showToast('Нотатку перетворено на картку знань! 🗂️');
+        } else if (action === 'delete-note') {
+          state.notes = state.notes.filter((n) => n.id !== noteId);
+          saveState();
+          renderNotes();
+          showToast('Нотатку видалено');
+        }
+        return;
+      }
+
+      // Quiz option click
+      const quizOpt = e.target.closest('.quiz-opt-btn');
+      if (quizOpt && !quizAnswered) {
+        quizAnswered = true;
+        quizTotal += 1;
+        const isCorrect = quizOpt.getAttribute('data-correct') === '1';
+        if (isCorrect) {
+          quizScore += 1;
+          quizOpt.classList.add('is-correct');
+          if (quizCurrentCard) {
+            quizCurrentCard.known = true;
+            saveState();
+          }
+        } else {
+          quizOpt.classList.add('is-wrong');
+          document.querySelectorAll('.quiz-opt-btn[data-correct="1"]').forEach((b) => b.classList.add('is-correct'));
+        }
+
+        document.getElementById('quiz-score-val').textContent = `${quizScore} / ${quizTotal}`;
+        const fb = document.getElementById('quiz-feedback-box');
+        fb.hidden = false;
+        fb.className = 'quiz-feedback ' + (isCorrect ? 'is-good' : 'is-retry');
+        fb.textContent = isCorrect
+          ? '🎉 Правильно! Картку позначено як засвоєну.'
+          : '💡 Не зовсім — правильну відповідь підсвічено зеленим. Запам’ятай і рухайся далі!';
+        document.getElementById('quiz-next-btn').hidden = false;
+        renderDashboard();
+        return;
+      }
+
+      // MVP color swatch copy
+      const swatch = e.target.closest('[data-copy-hex]');
+      if (swatch) {
+        const hex = swatch.getAttribute('data-copy-hex');
+        copyToClipboard(hex, `HEX-код ${hex} скопійовано!`);
+      }
+    });
+
+    // Focus Timer Controls
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mins = Number(btn.getAttribute('data-mins')) || 25;
+        const mode = btn.getAttribute('data-mode') || 'focus';
+        selectTimerPreset(mins, mode);
+      });
+    });
+
+    document.getElementById('timer-start-btn').addEventListener('click', startOrPauseTimer);
+    document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+    document.getElementById('timer-plus5-btn').addEventListener('click', () => {
+      timerTotalSeconds += 5 * 60;
+      timerRemainingSeconds += 5 * 60;
+      updateTimerUI();
+      showToast('Додано +5 хвилин до поточної сесії');
+    });
+    document.getElementById('timer-finish-btn').addEventListener('click', () => {
+      if (timerElapsedSessionSeconds < 3) {
+        showToast('Запусти таймер хоча б на кілька секунд, щоб зарахувати сесію');
+        return;
+      }
+      const mins = Math.max(1, Math.round(timerElapsedSessionSeconds / 60));
+      timerElapsedSessionSeconds = 0;
+      resetTimer();
+      logFocusMinutes(mins, true);
+    });
+
+    document.getElementById('focus-task-select').addEventListener('change', (e) => {
+      activeFocusTaskId = e.target.value;
+      updateActiveFocusTaskLabel();
+    });
+
+    document.getElementById('complete-linked-task-btn').addEventListener('click', () => {
+      const task = state.tasks.find((t) => t.id === activeFocusTaskId);
+      if (task) {
+        task.done = true;
+        activeFocusTaskId = '';
+        saveState();
+        renderAll();
+        showToast('Прив’язане завдання виконано! 🎉');
+      }
+    });
+
+    document.querySelectorAll('.sound-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-sound');
+        document.querySelectorAll('.sound-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+        AmbientAudio.setMode(mode);
+      });
+    });
+
+    document.getElementById('sound-volume-slider').addEventListener('input', (e) => {
+      const pct = Number(e.target.value);
+      document.getElementById('sound-volume-val').textContent = `${pct}%`;
+      AmbientAudio.setVolume(pct / 100);
+    });
+
+    // Study Mode Switch (3D Cards vs Mini-Quiz)
+    document.querySelectorAll('[data-study-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        studyMode = btn.getAttribute('data-study-mode');
+        if (studyMode === 'quiz') {
+          prepareNextQuizQuestion();
+        }
+        renderFlashcards();
+      });
+    });
+
+    document.getElementById('quiz-next-btn').addEventListener('click', () => {
+      prepareNextQuizQuestion();
+    });
+
+    // Flashcards Deck & Controls
+    document.getElementById('cards-deck-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-deck]');
+      if (!pill) return;
+      cardDeckSubject = pill.getAttribute('data-deck');
+      cardIndex = 0;
+      cardFlipped = false;
+      quizCurrentCard = null;
+      renderFlashcards();
+    });
+
+    const flashcardEl = document.getElementById('flashcard-el');
+    flashcardEl.addEventListener('click', () => {
+      if (getFilteredCards().length === 0) return;
+      cardFlipped = !cardFlipped;
+      flashcardEl.classList.toggle('is-flipped', cardFlipped);
+    });
+
+    document.getElementById('fc-prev-btn').addEventListener('click', () => {
+      cardIndex -= 1;
+      cardFlipped = false;
+      renderFlashcards();
+    });
+    document.getElementById('fc-next-btn').addEventListener('click', () => {
+      cardIndex += 1;
+      cardFlipped = false;
+      renderFlashcards();
+    });
+    document.getElementById('fc-know-btn').addEventListener('click', () => {
+      const cards = getFilteredCards();
+      if (!cards[cardIndex]) return;
+      cards[cardIndex].known = true;
+      saveState();
+      cardIndex += 1;
+      cardFlipped = false;
+      renderAll();
+      showToast('Картку засвоєно ✓');
+    });
+    document.getElementById('fc-repeat-btn').addEventListener('click', () => {
+      const cards = getFilteredCards();
+      if (!cards[cardIndex]) return;
+      cards[cardIndex].known = false;
+      saveState();
+      cardIndex += 1;
+      cardFlipped = false;
+      renderAll();
+    });
+    document.getElementById('fc-delete-btn').addEventListener('click', () => {
+      const cards = getFilteredCards();
+      const target = cards[cardIndex];
+      if (!target || !target.custom) return;
+      state.flashcards = state.flashcards.filter((c) => c.id !== target.id);
+      saveState();
+      cardFlipped = false;
+      renderAll();
+      showToast('Власну картку видалено');
+    });
+
+    document.getElementById('cards-shuffle-btn').addEventListener('click', () => {
+      for (let i = state.flashcards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.flashcards[i], state.flashcards[j]] = [state.flashcards[j], state.flashcards[i]];
+      }
+      cardIndex = 0;
+      cardFlipped = false;
+      if (studyMode === 'quiz') prepareNextQuizQuestion();
+      renderFlashcards();
+      showToast('Колоду карток перемішано 🔀');
+    });
+
+    const cardForm = document.getElementById('card-form');
+    document.getElementById('toggle-card-form-btn').addEventListener('click', () => {
+      cardForm.hidden = !cardForm.hidden;
+      if (!cardForm.hidden) document.getElementById('card-front-input').focus();
+    });
+    document.getElementById('cancel-card-form-btn').addEventListener('click', () => {
+      cardForm.hidden = true;
+    });
+    cardForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const front = document.getElementById('card-front-input').value.trim();
+      const back = document.getElementById('card-back-input').value.trim();
+      const subject = document.getElementById('card-subject-input').value;
+      if (!front || !back) return;
+      state.flashcards.unshift({
+        id: 'fc-' + Date.now(),
+        subject,
+        front,
+        back,
+        known: false,
+        custom: true
+      });
+      saveState();
+      cardForm.reset();
+      cardForm.hidden = true;
+      cardDeckSubject = subject;
+      studyMode = 'flip';
+      cardIndex = 0;
+      cardFlipped = false;
+      renderAll();
+      showToast('Нову картку додано у колоду!');
+    });
+
+    // Keyboard shortcuts in Flashcards flip view
+    document.addEventListener('keydown', (e) => {
+      if (activeView !== 'cards' || studyMode !== 'flip') return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (getFilteredCards().length > 0) {
+          cardFlipped = !cardFlipped;
+          flashcardEl.classList.toggle('is-flipped', cardFlipped);
+        }
+      } else if (e.code === 'ArrowRight') {
+        cardIndex += 1;
+        cardFlipped = false;
+        renderFlashcards();
+      } else if (e.code === 'ArrowLeft') {
+        cardIndex -= 1;
+        cardFlipped = false;
+        renderFlashcards();
+      }
+    });
+
+    // Notes Form (Create + Edit)
+    const noteForm = document.getElementById('note-form');
+    document.getElementById('toggle-note-form-btn').addEventListener('click', () => {
+      document.getElementById('note-edit-id').value = '';
+      document.getElementById('note-form-heading').textContent = 'Нова нотатка';
+      noteForm.reset();
+      noteForm.hidden = !noteForm.hidden;
+      if (!noteForm.hidden) document.getElementById('note-title-input').focus();
+    });
+    document.getElementById('cancel-note-form-btn').addEventListener('click', () => {
+      noteForm.hidden = true;
+    });
+    noteForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('note-title-input').value.trim();
+      const body = document.getElementById('note-body-input').value.trim();
+      const subject = document.getElementById('note-subject-input').value;
+      if (!title || !body) return;
+      const editId = document.getElementById('note-edit-id').value;
+
+      if (editId) {
+        const existing = state.notes.find((n) => n.id === editId);
+        if (existing) {
+          existing.title = title;
+          existing.subject = subject;
+          existing.body = body;
+          existing.updatedAt = new Date().toLocaleDateString('uk-UA');
+        }
+        showToast('Нотатку оновлено ✓');
+      } else {
+        state.notes.unshift({
+          id: 'n-' + Date.now(),
+          subject,
+          title,
+          body,
+          pinned: false,
+          updatedAt: new Date().toLocaleDateString('uk-UA')
+        });
+        showToast('Нотатку збережено!');
+      }
+
+      saveState();
+      noteForm.reset();
+      document.getElementById('note-edit-id').value = '';
+      noteForm.hidden = true;
+      renderNotes();
+    });
+
+    document.getElementById('note-search-input').addEventListener('input', (e) => {
+      noteSearchQuery = e.target.value;
+      renderNotes();
+    });
+    document.getElementById('note-subject-filter').addEventListener('change', (e) => {
+      noteFilterSubject = e.target.value;
+      renderNotes();
+    });
+
+    // Copy MVP
+    document.getElementById('copy-mvp-btn').addEventListener('click', () => {
+      copyToClipboard(buildMvpPlainText(), 'Весь текст MVP скопійовано у буфер обміну!');
+    });
+  }
+
+  // Bootstrap
+  initTheme();
+  populateStaticControls();
+  bindEvents();
+  updateTimerUI();
+  renderAll();
+})();

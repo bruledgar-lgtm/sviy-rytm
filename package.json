@@ -1,0 +1,15 @@
+{
+  "name": "sviy-rytm",
+  "version": "1.0.0",
+  "description": "СвійРитм — шкільний вебзастосунок та Telegram-бот для планування навчання, фокусу Помодоро і міні-тестів",
+  "main": "bot/server.js",
+  "scripts": {
+    "start": "node bot/server.js",
+    "test:bot": "node bot/test-bot.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["telegram-bot", "school-project", "pomodoro", "study-planner"],
+  "license": "MIT"
+}
